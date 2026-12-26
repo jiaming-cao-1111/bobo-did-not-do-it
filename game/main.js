@@ -1,0 +1,173 @@
+{
+const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let save = { stars: {}, at: 0, mute: false };
+try { Object.assign(save, JSON.parse(localStorage.getItem('cat-pusher') || '{}')); } catch {}
+const store = () => { try { localStorage.setItem('cat-pusher', JSON.stringify(save)); } catch {} };
+
+let n = 0, lv, s, hist = [], view, t0 = 0, over = false, timer = 0;
+
+// ---------- 声音 ----------
+let ac;
+function tone(f, to, d, type = 'sine', vol = .15, at = 0) {
+  if (save.mute || !ac) return;
+  const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + at;
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d);
+  a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d);
+}
+function crash() {
+  if (save.mute || !ac) return;
+  const t = ac.currentTime + .28, b = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain();
+  src.buffer = b; f.type = 'highpass'; f.frequency.value = 2200; a.gain.value = .35;
+  src.connect(f).connect(a).connect(ac.destination); src.start(t);
+  [2900, 3700, 4600, 3300].forEach((q, i) => tone(q, q * .97, .25, 'sine', .06, .28 + i * .05));
+}
+function meow() {
+  if (save.mute || !ac) return;
+  const o = ac.createOscillator(), f = ac.createBiquadFilter(), a = ac.createGain(), t = ac.currentTime;
+  o.type = 'sawtooth'; f.type = 'bandpass'; f.Q.value = 3;
+  [[480, 0], [760, .14], [420, .5]].forEach(([v, d], i) => i ? o.frequency.linearRampToValueAtTime(v, t + d) : o.frequency.setValueAtTime(v, t));
+  f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1900, t + .18); f.frequency.linearRampToValueAtTime(600, t + .5);
+  a.gain.setValueAtTime(.001, t); a.gain.linearRampToValueAtTime(.3, t + .08); a.gain.linearRampToValueAtTime(.001, t + .52);
+  o.connect(f).connect(a).connect(ac.destination); o.start(t); o.stop(t + .55);
+}
+const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch {} };
+
+// ---------- 台词 ----------
+const NO = { wet: '湿的？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在软垫上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', yarn: '毛线球卡住了，滚不动。', wall: '', owner: '这位是 cjm，不是猫爬架。', seen: 'cjm 正盯着呢！得躲到看不见的地方，或者把人甩开。' };
+const SMASH = ['它自己掉的。', '是地心引力，不是我。', '本来就放歪了。', '只是帮你检查质量。', '我还没用力呢。'];
+const ENDS = ['cjm 回来时，啵啵睡得很香。', '现场只剩一只无辜的啵啵。', '证据不足，无法起诉啵啵。', '啵啵表示：一直在睡觉。'];
+// cjm 的台词：chase 平时，near 走到啵啵跟前，lost 看不见啵啵，smash 杯子碎了
+const TALK = {
+  chase: ['今天非抱到你不可！', '啵啵，过来！', '跑什么跑，就抱一下！', '我数三下，三！', '你给我站住！', '小短腿还挺快。', '宝贝，别跑！', '今天这个猫我吸定了！', '有本事别回家吃饭！'],
+  near: ['抓到你了吧！', '来，让我抱抱。', '嘿嘿，跑不掉了吧？', '亲一口，就一口！', '别用那种眼神看我。'],
+  lost: ['猫呢？？', '啵啵？你又在干嘛？', '太安静了，肯定有鬼。', '别以为我看不见你！'],
+  smash: ['啵！啵！', '那是我最喜欢的杯子！', '我听见了！！', '这个月第几个了？'],
+};
+let talk = '', talkEnd = 0, nextTalk = 2, lastTalk = '';
+function speak(kind) {
+  const a = TALK[kind].filter(t => t !== lastTalk); talk = lastTalk = a[Math.floor(Math.random() * a.length)];
+  talkEnd = performance.now() + 2600; nextTalk = hist.length + 5 + Math.floor(Math.random() * 4);
+  [0, .09, .18].forEach((d, i) => tone(300 + i * 40, 250 + i * 50, .07, 'triangle', .07, d + .1));
+}
+function ownerTalk(smashed) {
+  if (!s.own.length) return;
+  if (smashed) return speak('smash');
+  if (hist.length < nextTalk) return;
+  const o = s.own[0], near = Object.keys(Engine.DIRS).some(d => Engine.step(lv, o.p, d) === s.cat);
+  speak(near ? 'near' : Engine.sight(lv, s).includes(s.cat) || Math.random() < .5 ? 'chase' : 'lost');
+}
+const say = t => { $('say').textContent = t; };
+
+const PAW = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}"><ellipse cx="12" cy="16.500" rx="6.500" ry="5.500"/><ellipse cx="4" cy="10" rx="2.500" ry="3.300"/><ellipse cx="9" cy="5" rx="2.500" ry="3.500"/><ellipse cx="15" cy="5" rx="2.500" ry="3.500"/><ellipse cx="20" cy="10" rx="2.500" ry="3.300"/></svg>`;
+const paws = k => [1, 2, 3].map(i => PAW(i <= k)).join('');
+function hud() {
+  $('left').textContent = s.cups.length; $('steps').textContent = hist.length; $('best').textContent = LEVELS[n].best;
+  $('undo').disabled = !hist.length; $('reset').disabled = !hist.length;
+}
+function list() {
+  $('levels').innerHTML = LEVELS.map((l, i) => `<button data-i="${i}" aria-current="${i === n}" aria-label="第 ${i + 1} 关 ${l.name}，${save.stars[i] || 0} 个爪印">${i + 1}<span class="paws">${paws(save.stars[i] || 0)}</span></button>`).join('');
+}
+const rest = (dir = 'down') => { view = { lv, prev: s, s, ev: [], mid: s.cat, dir, t: 9999 }; t0 = -1e6; };
+
+function fit() {
+  const [W, H] = Draw.size(lv), max = Math.max(300, innerHeight - (innerWidth < 900 ? 230 : 210));
+  $('room').style.maxWidth = Math.min(W * 1.15, max * W / H) + 20 + 'px';
+  const w = cv.clientWidth || 300, r = Math.min(2, devicePixelRatio || 1);
+  cv.style.aspectRatio = W + '/' + H; cv.width = Math.round(w * r); cv.height = Math.round(w * r * H / W);
+}
+function load(i) {
+  clearTimeout(timer);
+  n = i; save.at = i; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; talk = ''; nextTalk = 2;
+  $('win').hidden = true; $('name').textContent = `第 ${i + 1} 关：${LEVELS[i].name}`; $('note').textContent = LEVELS[i].note;
+  $('wait').hidden = !Engine.ticks(s); say(LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。');
+  rest(); hud(); list(); fit();
+}
+function go(d) {
+  if (over || (d === 'wait' && !Engine.ticks(s))) return;
+  const r = Engine.move(lv, s, d), dir = d === 'wait' ? view.dir : d;
+  if (r.no) {
+    rest(dir); view.bump = { d, no: r.no, at: performance.now() }; if (NO[r.no]) say(NO[r.no]); tone(160, 90, .1, 'triangle', .2); return;
+  }
+  hist.push({ s, d });
+  const leap = r.ev.find(e => e.t === 'startle' || e.t === 'tunnel');
+  view = { lv, prev: s, s: r.s, ev: r.ev, mid: leap ? leap.p : d === 'wait' ? s.cat : Engine.step(lv, s.cat, d), dir };
+  s = r.s; t0 = performance.now();
+  const has = t => r.ev.some(e => e.t === t);
+  if (has('smash')) { crash(); say(SMASH[(hist.length + n) % SMASH.length] + (s.cups.length ? '' : ' 杯子全碎了，快回窝装睡！')); }
+  else if (has('startle')) { tone(500, 1500, .22, 'sawtooth', .1); say('黄瓜！！！啵啵弹飞了。'); }
+  else if (has('tunnel')) { tone(220, 700, .14, 'sine', .14); tone(700, 260, .14, 'sine', .14, .14); }
+  else if (has('kick')) { tone(300, 150, .28, 'triangle', .14); }
+  else if (has('jump') || has('climb')) tone(260, 620, .13, 'sine', .14);
+  else if (has('push') || has('soak') || has('slide')) tone(140, 100, .12, 'sawtooth', .07);
+  else if (d !== 'wait') tone(330, 240, .05, 'triangle', .09);
+  if (r.ev.some(e => e.box)) say('杯子把纸箱砸扁了！水被吸干，变成一块纸板路。' + (s.cups.length ? '' : '快回窝装睡！'));
+  if (has('soak')) say('纸箱喝饱了，变成一块纸板路。');
+  if (has('clean')) { say('机器人把水吸干了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }
+  if (has('jam')) { say('机器人被毛线缠住，彻底罢工了。'); tone(180, 60, .5, 'sawtooth', .07, .25); }
+  hud();
+  if (Engine.won(lv, s)) win(); else ownerTalk(has('smash'));
+}
+function win() {
+  over = true; const k = hist.length, b = LEVELS[n].best, st = k <= b ? 3 : k <= b * 1.4 ? 2 : 1, last = n === LEVELS.length - 1;
+  save.stars[n] = Math.max(save.stars[n] || 0, st); store(); list();
+  $('wt').textContent = last ? '监控全拍到了，但啵啵很可爱' : '啵啵装睡成功！'; $('wp').innerHTML = paws(st);
+  $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + (st === 3 ? '一步都没浪费。' : `最少只要 ${b} 步。`) + ENDS[n % ENDS.length];
+  $('next').textContent = last ? '回到第一关' : '下一关';
+  view.happy = true; timer = setTimeout(() => { meow(); $('win').hidden = false; $('next').focus({ preventScroll: true }); }, 650);
+}
+function undo() { if (!hist.length || (over && $('win').hidden)) return; talk = ''; nextTalk = Math.min(nextTalk, hist.length + 4); clearTimeout(timer); over = false; $('win').hidden = true; const h = hist.pop(); s = h.s; rest(h.d === 'wait' ? 'down' : h.d); hud(); say('刚才什么都没发生。'); }
+function hint() {
+  if (over) return;
+  const r = Engine.solve(lv, s);
+  if (!r.path) { say(r.capped ? '这个局面太复杂，先走几步再问我。' : '这样已经走不通了，撤销几步或者重来吧。'); return; }
+  const d = r.path[0]; rest(view.dir); view.hint = d;
+  say(`${{ up: '往上', down: '往下', left: '往左', right: '往右', wait: '原地等一下' }[d]}。照最短路线，还剩 ${r.path.length} 步。`);
+}
+
+const next = () => load((n + 1) % LEVELS.length);
+for (const [id, f] of Object.entries({ undo, reset: () => load(n), wait: () => go('wait'), hint, again: () => load(n), next })) $(id).addEventListener('click', () => { wake(); f(); });
+$('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { wake(); load(+b.dataset.i); } });
+const mute = () => { $('mute').textContent = save.mute ? '声音：关' : '声音：开'; $('mute').setAttribute('aria-pressed', save.mute); };
+$('mute').addEventListener('click', () => { save.mute = !save.mute; store(); mute(); wake(); meow(); });
+const KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const d = KEY[e.code], b = e.target.closest?.('button');
+  if (d) { e.preventDefault(); wake(); go(d); }
+  else if (e.code === 'Space' && !b) { e.preventDefault(); wake(); go('wait'); }
+  else if (e.code === 'KeyZ') undo();
+  else if (e.code === 'KeyR' && !e.repeat) load(n);
+});
+let down;
+cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); wake(); });
+cv.addEventListener('pointercancel', () => { down = null; });
+cv.addEventListener('pointerup', e => {
+  if (!down) return; let x = e.clientX - down[0], y = e.clientY - down[1]; down = null;
+  if (Math.hypot(x, y) < 18) {               // 点一下：朝点的方向走一步
+    const r = cv.getBoundingClientRect(), k = Draw.size(lv)[0] / r.width, [cx, cy] = Draw.pos(lv, s.cat);
+    x = (e.clientX - r.left) * k - cx; y = (e.clientY - r.top) * k - (cy - Engine.height(lv, s, s.cat) * 30 - 10);
+    if (Math.hypot(x, y) < 34) { if (Engine.ticks(s)) go('wait'); else meow(); return; }
+  }
+  go(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'));
+});
+const ro = new ResizeObserver(fit);
+function loop(now) {
+  view.talk = now < talkEnd ? talk : ''; view.still = still.matches; view.t = still.matches ? 9999 : now - t0;
+  const k = cv.width / Draw.size(lv)[0]; ctx.setTransform(k, 0, 0, k, 0, 0);
+  Draw.frame(ctx, view, now); requestAnimationFrame(loop);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ n, moves: hist.map(h => h.d) }));
+const start = d => {
+  Draw.portrait($('me')); Draw.portrait($('duo'), true);
+  mute(); load(Math.min(LEVELS.length - 1, Math.max(0, (d?.n ?? save.at) | 0)));
+  for (const m of d?.moves || []) { const r = Engine.move(lv, s, m); if (r.no) break; hist.push({ s, d: m }); s = r.s; }
+  rest(); hud(); if (Engine.won(lv, s)) win();
+  ro.observe($('play')); addEventListener('resize', fit); requestAnimationFrame(loop);
+};
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}

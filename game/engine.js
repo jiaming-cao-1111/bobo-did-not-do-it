@@ -1,0 +1,189 @@
+// 游戏规则（不含画面）。页面、提示功能和关卡验证脚本共用这一份。
+// 地图字符：# 墙/高家具  . 地板  T 矮桌(高1)  S 高柜(高2)  G 猫窝
+//          c 矮桌上的杯子  C 高柜上的杯子  b 纸箱  @ 猫  r l u d 扫地机器人(朝向)
+//          v 黄瓜(吓得往后弹两格)  y 毛线球(一踢滚到底，会缠死机器人)  o 猫隧道口(每关正好两个)
+//          1 2 3 4 跟着猫走的主人(开局朝右/左/上/下)
+{
+const DIRS = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] };
+const BACK = { right: 'left', left: 'right', up: 'down', down: 'up' };
+
+function parse(map) {
+  const w = map[0].length, h = map.length, base = [], wall = [], cuke = [], tun = [];
+  const s = { cat: 0, ride: -1, cups: [], boxes: [], wet: [], card: [], yarn: [], bots: [], own: [] };
+  let goal = -1;
+  map.forEach((row, y) => [...row].forEach((c, x) => {
+    const p = y * w + x;
+    wall[p] = c === '#';
+    base[p] = 'Tc'.includes(c) ? 1 : 'SC'.includes(c) ? 2 : 0;
+    if (c === 'c' || c === 'C') s.cups.push(p);
+    if (c === 'b') s.boxes.push(p);
+    if (c === 'y') s.yarn.push(p);
+    if (c === 'v') cuke.push(p);
+    if (c === 'o') tun.push(p);
+    if (c === '@') s.cat = p;
+    if (c === 'G') goal = p;
+    const d = { r: 'right', l: 'left', u: 'up', d: 'down' }[c];
+    if (d) s.bots.push({ p, d });
+    const o = { 1: 'right', 2: 'left', 3: 'up', 4: 'down' }[c];
+    if (o) s.own.push({ p, d: o, go: false });
+  }));
+  return { lv: { w, h, base, wall, cuke, tun, goal, total: s.cups.length }, s };
+}
+
+const step = (lv, p, d) => p + DIRS[d][0] + DIRS[d][1] * lv.w;
+function height(lv, s, p) {
+  if (lv.base[p]) return lv.base[p];
+  return s.boxes.includes(p) || s.bots.some(b => b.p === p) ? 1 : 0;
+}
+const clone = s => ({ cat: s.cat, ride: s.ride, cups: [...s.cups], boxes: [...s.boxes],
+  wet: [...s.wet], card: [...s.card], yarn: [...s.yarn], bots: s.bots.map(b => ({ ...b })), own: s.own.map(b => ({ ...b })) });
+const owner = (s, p) => s.own.some(o => o.p === p);
+// 主人的视线：朝前一条直线，被墙边家具挡住；高柜看得见，但看不到柜子后面
+function sight(lv, s) {
+  const r = [];
+  for (const o of s.own) for (let p = step(lv, o.p, o.d); !lv.wall[p]; p = step(lv, p, o.d)) { r.push(p); if (lv.base[p] === 2) break; }
+  return r;
+}
+const ticks = s => s.own.length > 0 || s.bots.some(b => !b.jam);   // 有东西会自己动，等一下才有意义
+const drop = (a, v) => { const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); };
+
+// 走一步。成功返回 {s, ev}，走不了返回 {no: 原因}
+function move(lv, s0, dir) {
+  const s = clone(s0), ev = [];
+  if (dir !== 'wait') {
+    const no = catMove(lv, s, dir, ev);
+    if (no) return { no };
+  }
+  if (won(lv, s)) return { s, ev };
+  s.bots.forEach((b, i) => {
+    if (b.jam) return;
+    const free = q => !lv.wall[q] && !fixed(lv, q) && !owner(s, q) && !lv.base[q] && q !== lv.goal && !s.boxes.includes(q)
+      && !s.bots.some((o, j) => j !== i && o.p === q) && !(s.cat === q && s.ride !== i);
+    let q = step(lv, b.p, b.d);
+    if (!free(q)) { b.d = BACK[b.d]; q = step(lv, b.p, b.d); if (!free(q)) return; }
+    b.p = q;
+    if (s.ride === i) { s.cat = q; ev.push({ t: 'ride' }); }
+    if (s.wet.includes(q)) { drop(s.wet, q); ev.push({ t: 'clean', p: q }); }
+    if (s.yarn.includes(q)) { drop(s.yarn, q); b.jam = true; ev.push({ t: 'jam', p: q }); }
+  });
+  for (const o of s.own) {                         // 主人跟着猫走：猫走两步，主人才靠近一格(go 表示下一步会动)，走不通就换个方向，再不行就原地盯着
+    o.go = !o.go;
+    if (o.go) continue;
+    const free = q => !lv.wall[q] && !lv.base[q] && q !== lv.goal && !fixed(lv, q) && !s.boxes.includes(q)
+      && !s.yarn.includes(q) && !s.wet.includes(q) && !s.bots.some(b => b.p === q) && s.cat !== q;
+    const dx = s.cat % lv.w - o.p % lv.w, dy = Math.floor(s.cat / lv.w) - Math.floor(o.p / lv.w);
+    const hor = dx > 0 ? 'right' : dx < 0 ? 'left' : '', ver = dy > 0 ? 'down' : dy < 0 ? 'up' : '';
+    const [a, b] = Math.abs(dx) >= Math.abs(dy) ? [hor, ver] : [ver, hor];   // 先走离得远的方向
+    o.d = a;
+    if (step(lv, o.p, a) === s.cat) continue;                               // 已经到猫跟前，站着盯
+    if (free(step(lv, o.p, a))) o.p = step(lv, o.p, a);
+    else if (b && free(step(lv, o.p, b))) { o.d = b; o.p = step(lv, o.p, b); }
+  }
+  return { s, ev };
+}
+
+const fixed = (lv, p) => lv.cuke.includes(p) || lv.tun.includes(p);   // 占着地板、不能压上去的东西
+
+function catMove(lv, s, dir, ev) {
+  const h = height(lv, s, s.cat), p = step(lv, s.cat, dir), q = step(lv, p, dir);
+  if (lv.wall[p]) return 'wall';
+  if (s.wet.includes(p)) return 'wet';
+  if (owner(s, p)) return 'owner';
+  const go = () => { s.cat = p; s.ride = s.bots.findIndex(b => b.p === p); };
+  if (lv.cuke.includes(p)) {                       // 被黄瓜吓到：往反方向弹两格，不行就弹一格
+    const a = step(lv, s.cat, BACK[dir]);
+    if (lv.wall[a]) return 'trap';
+    const ok = x => !lv.wall[x] && !fixed(lv, x) && !s.wet.includes(x) && !s.cups.includes(x) && !s.yarn.includes(x) && !owner(s, x);
+    const to = [step(lv, a, BACK[dir]), a].find(ok);
+    if (to === undefined) return 'trap';
+    ev.push({ t: 'startle', p: to, up: height(lv, s, to) - h });
+    s.cat = to; s.ride = s.bots.findIndex(b => b.p === to); return;
+  }
+  if (lv.tun.includes(p)) {
+    const out = lv.tun.find(x => x !== p);
+    if (out === s.cat) return 'wall';
+    ev.push({ t: 'tunnel', from: p, p: out }); s.cat = out; s.ride = -1; return;
+  }
+  if (s.yarn.includes(p)) {                        // 毛线球一直滚，直到前面有东西
+    let e = p, bot = -1;
+    for (;;) {
+      const x = step(lv, e, dir);
+      bot = s.bots.findIndex(b => b.p === x);
+      if (bot >= 0) { e = x; break; }
+      if (lv.wall[x] || lv.base[x] || x === lv.goal || fixed(lv, x) || s.boxes.includes(x) || s.wet.includes(x) || s.yarn.includes(x) || owner(s, x)) break;
+      e = x;
+    }
+    if (e === p) return 'yarn';
+    drop(s.yarn, p); ev.push({ t: 'kick', from: p, p: e, jam: bot >= 0 });
+    if (bot < 0) s.yarn.push(e);
+    else if (!s.bots[bot].jam) { s.bots[bot].jam = true; ev.push({ t: 'jam', p: e }); }
+    go(); return;
+  }
+  if (h === 0 && s.boxes.includes(p)) {
+    const cup = s.cups.includes(p);
+    const can = !lv.wall[q] && !lv.base[q] && q !== lv.goal && !s.boxes.includes(q)
+      && !fixed(lv, q) && !s.yarn.includes(q) && !owner(s, q) && !s.bots.some(b => b.p === q) && !(cup && s.wet.includes(q));
+    if (can) {
+      const i = s.boxes.indexOf(p);
+      if (s.wet.includes(q)) {
+        s.boxes.splice(i, 1); drop(s.wet, q); s.card.push(q); ev.push({ t: 'soak', from: p, p: q });
+      } else {
+        s.boxes[i] = q; ev.push({ t: 'push', from: p, p: q });
+        if (cup) s.cups[s.cups.indexOf(p)] = q;
+      }
+      go(); return;
+    }
+    if (cup) return 'cup';
+    ev.push({ t: 'climb' }); go(); return;
+  }
+  const nh = height(lv, s, p);
+  if (nh - h > 1) return 'high';
+  if (s.cups.includes(p)) {
+    if (nh !== h) return 'cup';
+    if (lv.wall[q] || s.cups.includes(q) || fixed(lv, q) || s.yarn.includes(q) || owner(s, q)) return 'stuck';
+    if (q === lv.goal) return 'soft';
+    const hq = height(lv, s, q), bot = s.bots.some(b => b.p === q), i = s.cups.indexOf(p);
+    if (hq > h || (hq === h && s.wet.includes(q))) return 'stuck';
+    if (!lv.blind) { const see = sight(lv, s); if (see.includes(s.cat) || see.includes(p)) return 'seen'; }
+    if (hq === h && !bot) { s.cups[i] = q; ev.push({ t: 'slide', from: p, p: q }); }
+    else {
+      s.cups.splice(i, 1);
+      const box = s.boxes.includes(q);
+      ev.push({ t: 'smash', from: p, p: q, bot, box });
+      if (box) { drop(s.boxes, q); s.card.push(q); }   // 纸箱被砸扁，同时吸干水，变成能走的纸板
+      else if (!bot && !s.wet.includes(q)) s.wet.push(q);
+    }
+  }
+  if (nh > h) ev.push({ t: 'jump', to: nh });
+  go();
+}
+
+const won = (lv, s) => !s.cups.length && s.cat === lv.goal;
+const num = (a, b) => a - b;
+const key = s => s.cat + '|' + [...s.cups].sort(num) + '|' + [...s.boxes].sort(num) + '|'
+  + [...s.wet].sort(num) + '|' + s.bots.map(b => b.p + (b.jam ? 'x' : b.d)) + '|' + [...s.yarn].sort(num) + '|' + s.own.map(o => o.p + o.d + o.go);
+
+// 广度优先搜索：返回最短解 {path, seen}；无解 path 为 null；超过上限 capped 为 true
+function solve(lv, s0, cap = 200000) {
+  const seen = new Set([key(s0)]), dirs = ['right', 'left', 'up', 'down'];
+  if (ticks(s0)) dirs.push('wait');
+  let q = [{ s: s0 }];
+  const back = n => { const r = []; while (n.d) { r.push(n.d); n = n.up; } return r.reverse(); };
+  while (q.length) {
+    const next = [];
+    for (const n of q) for (const d of dirs) {
+      const r = move(lv, n.s, d);
+      if (r.no) continue;
+      const k = key(r.s);
+      if (seen.has(k)) continue;
+      const m = { s: r.s, d, up: n };
+      if (won(lv, r.s)) return { path: back(m), seen: seen.size };
+      seen.add(k); next.push(m);
+      if (seen.size > cap) return { path: null, seen: seen.size, capped: true };
+    }
+    q = next;
+  }
+  return { path: null, seen: seen.size };
+}
+globalThis.Engine = { DIRS, parse, move, solve, won, height, step, sight, ticks };
+}

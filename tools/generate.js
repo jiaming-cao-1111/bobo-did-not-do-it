@@ -1,0 +1,44 @@
+// 随机爬山找有趣的小关卡： node tools/generate.js
+require('../game/engine.js'); const E=globalThis.Engine;
+let seed=+process.argv[2]||1; const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/2**32};
+const ri=n=>Math.floor(R()*n);
+const specs=[
+ {n:'climb',w:5,h:4,cups:1,box:1,bot:0,need:['climb','smash'],lo:8,hi:16,C:1},
+ {n:'soak',w:5,h:4,cups:1,box:1,bot:0,need:['soak','smash'],lo:9,hi:18},
+ {n:'two',w:6,h:4,cups:2,box:1,bot:0,need:['soak','smash'],lo:14,hi:26},
+ {n:'boxes',w:6,h:5,cups:2,box:2,bot:0,need:['soak','climb'],lo:20,hi:36,C:1},
+ {n:'clean',w:6,h:4,cups:1,box:0,bot:1,need:['clean','smash'],lo:9,hi:18},
+ {n:'ride',w:6,h:4,cups:1,box:0,bot:1,need:['ride','smash'],lo:9,hi:20,C:1},
+ {n:'bot2',w:6,h:5,cups:2,box:1,bot:1,need:['ride','clean'],lo:18,hi:34,C:1},
+ {n:'mix',w:7,h:5,cups:3,box:2,bot:0,need:['soak','climb'],lo:28,hi:50,C:1},
+ {n:'final',w:7,h:5,cups:3,box:1,bot:1,need:['ride','clean'],lo:28,hi:50,C:1},
+ {n:'cuke1',w:5,h:4,cups:1,box:0,bot:0,add:'v',need:['startle','smash'],lo:7,hi:15,C:1},
+ {n:'cuke2',w:6,h:5,cups:2,box:1,bot:0,add:'v',need:['startle','smash'],lo:18,hi:32,C:1},
+ {n:'yarn1',w:6,h:4,cups:1,box:1,bot:1,add:'y',need:['jam','kick','smash'],lo:8,hi:20,C:1},
+ {n:'yarn2',w:6,h:5,cups:2,box:1,bot:1,add:'y',need:['jam','kick'],lo:20,hi:36,C:1},
+ {n:'tun1',w:6,h:4,cups:1,box:1,bot:0,add:'oo',need:['tunnel','smash'],lo:10,hi:20},
+ {n:'tun2',w:7,h:5,cups:2,box:2,bot:0,add:'oo',need:['tunnel','soak'],lo:22,hi:38,C:1},
+ {n:'mixa',w:7,h:5,cups:2,box:1,bot:0,add:'voo',need:['startle','tunnel'],lo:24,hi:42,C:1},
+ {n:'mixb',w:7,h:5,cups:3,box:1,bot:1,add:'vy',need:['startle','jam'],lo:28,hi:50,C:1},
+ {n:'own1',w:6,h:4,cups:1,box:0,bot:0,add:'P',own:1,need:['smash'],lo:8,hi:12},
+ {n:'own2',w:6,h:4,cups:1,box:1,bot:0,add:'P',own:1,need:['smash'],lo:11,hi:16,C:1},
+ {n:'own3',w:6,h:5,cups:2,box:0,bot:0,add:'P',own:1,need:['smash'],lo:14,hi:20,C:1},
+ {n:'own4',w:7,h:4,cups:1,box:0,bot:0,add:'Poo',own:1,need:['smash','tunnel'],lo:14,hi:22,C:1},
+ {n:'own5',w:7,h:5,cups:2,box:0,bot:0,add:'Pv',own:1,need:['smash','startle'],lo:18,hi:28,C:1},
+];
+const wrap=g=>['#'.repeat(g[0].length+2),...g.map(r=>'#'+r.join('')+'#'),'#'.repeat(g[0].length+2)];
+function rnd(sp){const g=Array.from({length:sp.h},()=>Array.from({length:sp.w},()=>{const r=R();return r<.1?'#':r<.3?'T':r<.3+(sp.C?.08:0)?'S':'.'}));
+ const put=c=>{let x,y;do{x=ri(sp.w);y=ri(sp.h)}while('@gcbrludyvo1234'.includes(g[y][x].toLowerCase()));g[y][x]=c};
+ put('@');put('G');for(let i=0;i<sp.cups;i++)put(sp.C&&i==0?'C':'c');for(let i=0;i<sp.box;i++)put('b');for(let i=0;i<sp.bot;i++)put('rlud'[ri(4)]);for(const c of sp.add||'')put(c=='P'?'1234'[ri(4)]:c);return g}
+function mut(g0,sp){const g=g0.map(r=>[...r]);for(let k=1+ri(3);k--;){const a=[ri(sp.h),ri(sp.w)],b=[ri(sp.h),ri(sp.w)];const A=g[a[0]][a[1]];
+ if(R()<.5||!'.T#S'.includes(A)){g[a[0]][a[1]]=g[b[0]][b[1]];g[b[0]][b[1]]=A}else g[a[0]][a[1]]='..T#S'[ri(sp.C?5:4)]}return g}
+function score(g,sp){const m=wrap(g),{lv,s}=E.parse(m);const r=E.solve(lv,s,15000);if(!r.path)return{v:-99};
+ let c=s,cnt={};for(const d of r.path){const x=E.move(lv,c,d);if(d=='wait')cnt.wait=(cnt.wait||0)+1;x.ev.forEach(e=>cnt[e.t]=(cnt[e.t]||0)+1);c=x.s}
+ const miss=sp.need.filter(n=>!cnt[n]).length,L=r.path.length;
+ let v=-20*miss+Math.min(L,sp.hi)-(L>sp.hi?(L-sp.hi):0)-3*(cnt.wait||0)+2*Object.keys(cnt).length;
+ const walls=g.flat().filter(c=>c=='#').length,sh=g.flat().filter(c=>'TS'.includes(c)).length;v-=walls*.5+sh*.35;
+ if(L<sp.lo)v-=10;let must='';if(!miss&&sp.own){const q=E.parse(m);q.lv.blind=true;const z=E.solve(q.lv,q.s,15000).path?.length??L;v+=3*Math.min(7,L-z);{let c=s,n=0,bad=0;for(const d of E.solve(q.lv,q.s,15000).path||[]){let k=0,x=E.move(lv,c,d);while(x.no&&k++<20){c=E.move(lv,c,'wait').s;x=E.move(lv,c,d)}if(x.no){bad=1;break}c=x.s}if(!bad)v-=15};must='视线多花'+(L-z)}if(!miss)for(const c of new Set((sp.add||'').replace('P',''))){const q=E.parse(m.map(r=>r.replaceAll(c,'.')));if(!E.solve(q.lv,q.s,15000).path){v+=30;must+=c}}return{v,L,cnt,seen:r.seen,m,must}}
+for(const sp of specs.filter(s=>!process.argv[3]||s.n==process.argv[3])){const out=[];for(let t=0;t<12;t++){let g=rnd(sp),b=score(g,sp);const end=Date.now()+1300;let T=0;
+ while(Date.now()<end){const n=T>400?(T=0,rnd(sp)):mut(g,sp),c=score(n,sp);T++;if(c.v>=b.v){if(c.v>b.v)T=0;g=n;b=c}}
+ if(b.m)out.push(b)}
+ out.sort((a,b)=>b.v-a.v);for(const b of out.slice(0,3)){console.log(sp.n,b.L,'seen',b.seen,JSON.stringify(b.cnt),'必需:'+b.must);console.log(b.m.join('\n'))}}
