@@ -16,11 +16,13 @@ function tone(f, to, d, type = 'sine', vol = .15, at = 0) {
   a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.001, t + d);
   o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d);
 }
-// 电钢琴：每踩一步弹《小星星》的下一小节
-const TUNE = [[60, 60, 67, 67], [69, 69, 67], [65, 65, 64, 64], [62, 62, 60], [67, 67, 65, 65], [64, 64, 62]];
-let bar = 0;
+// 电钢琴：每踩一步，从五声音阶(do re mi sol la，两个八度)里随机响一个音，不连续重复
+const PENTA = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81];
+let key = -1;
 function pianoPlay() {
-  TUNE[bar++ % TUNE.length].forEach((m, i) => { const f = 440 * 2 ** ((m + 12 - 69) / 12), at = .06 + i * .17; tone(f, f, .75, 'triangle', .16, at); tone(f * 2, f * 2, .4, 'sine', .05, at); });
+  let k; do k = Math.floor(Math.random() * PENTA.length); while (k === key);
+  key = k; const f = 440 * 2 ** ((PENTA[k] - 69) / 12);
+  tone(f, f, 1.1, 'triangle', .2, .06); tone(f * 2, f * 2, .5, 'sine', .06, .06);
 }
 function crash() {
   if (save.mute || !ac) return;
@@ -107,10 +109,10 @@ function go(d) {
   else if (has('startle')) { tone(500, 1500, .22, 'sawtooth', .1); say('黄瓜！！！啵啵弹飞了。'); }
   else if (has('tunnel')) { tone(220, 700, .14, 'sine', .14); tone(700, 260, .14, 'sine', .14, .14); }
   else if (has('kick')) { tone(300, 150, .28, 'triangle', .14); }
-  else if (has('jump') || has('climb')) tone(260, 620, .13, 'sine', .14);
+  else if ((has('jump') || has('climb')) && !has('note')) tone(260, 620, .13, 'sine', .14);
   else if (has('push') || has('soak') || has('slide')) tone(140, 100, .12, 'sawtooth', .07);
   else if (d !== 'wait' && !has('note')) tone(330, 240, .05, 'triangle', .09);
-  if (has('note') && d !== 'wait') { pianoPlay(); view.notes = bar; }
+  if (has('note') && d !== 'wait') { pianoPlay(); view.notes = key; }
   if (r.ev.some(e => e.box)) say('杯子把纸箱砸扁了！水被吸干，变成一块纸板路。' + (s.cups.length ? '' : '快回窝装睡！'));
   if (has('soak')) say('纸箱喝饱了，变成一块纸板路。');
   if (has('clean')) { say('机器人把水吸干了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }

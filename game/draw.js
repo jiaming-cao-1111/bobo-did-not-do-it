@@ -334,9 +334,9 @@ globalThis.Draw = {
     }
     if (get('note') && v.t < 1500 && !v.still) {      // 琴键上飘出的音符
       const [x, y] = P(s.cat);
-      for (let i = 0; i < 3; i++) {
-        const k = (v.t - i * 170) / 1100; if (k <= 0 || k >= 1) continue;
-        const nx = x + (i - 1) * 34 + Math.sin(k * 6 + i) * 9, ny = y - 74 - k * 62, c = ['#e5432f', '#8d49b8', '#2a2230'][i];
+      const i = (v.notes || 0) % 3, k = v.t / 1100;
+      if (k > 0 && k < 1) {
+        const nx = x + (i - 1) * 24 + Math.sin(k * 6 + i) * 9, ny = y - 74 - k * 62, c = ['#e5432f', '#8d49b8', '#2a2230'][i];
         g.globalAlpha = Math.min(1, (1 - k) * 2.5); line('#fff', 9, () => { g.moveTo(nx + 7, ny); g.lineTo(nx + 7, ny - 25); g.lineTo(nx + 17, ny - 17); }); oval(nx, ny, 12, 9.5, '#fff', -.3);
         line(c, 4, () => { g.moveTo(nx + 7, ny); g.lineTo(nx + 7, ny - 25); g.lineTo(nx + 17, ny - 17); }); oval(nx, ny, 9, 6.5, c, -.3); g.globalAlpha = 1;
       }
