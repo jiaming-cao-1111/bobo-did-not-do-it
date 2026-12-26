@@ -2,20 +2,22 @@
 // 地图字符：# 墙/高家具  . 地板  T 矮桌(高1)  S 高柜(高2)  G 猫窝
 //          c 矮桌上的杯子  C 高柜上的杯子  b 纸箱  @ 猫  r l u d 扫地机器人(朝向)
 //          v 黄瓜(吓得往后弹两格)  y 毛线球(一踢滚到底，会缠死机器人)  o 猫隧道口(每关正好两个)
+//          k 白色电钢琴  K 琴上的杯子(规则和矮桌完全一样，只是踩上去会响)
 //          1 2 3 4 跟着猫走的主人(开局朝右/左/上/下)
 {
 const DIRS = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] };
 const BACK = { right: 'left', left: 'right', up: 'down', down: 'up' };
 
 function parse(map) {
-  const w = map[0].length, h = map.length, base = [], wall = [], cuke = [], tun = [];
+  const w = map[0].length, h = map.length, base = [], wall = [], cuke = [], tun = [], piano = [];
   const s = { cat: 0, ride: -1, cups: [], boxes: [], wet: [], card: [], yarn: [], bots: [], own: [] };
   let goal = -1;
   map.forEach((row, y) => [...row].forEach((c, x) => {
     const p = y * w + x;
     wall[p] = c === '#';
-    base[p] = 'Tc'.includes(c) ? 1 : 'SC'.includes(c) ? 2 : 0;
-    if (c === 'c' || c === 'C') s.cups.push(p);
+    base[p] = 'TckK'.includes(c) ? 1 : 'SC'.includes(c) ? 2 : 0;
+    if (c === 'k' || c === 'K') piano.push(p);
+    if ('cCK'.includes(c)) s.cups.push(p);
     if (c === 'b') s.boxes.push(p);
     if (c === 'y') s.yarn.push(p);
     if (c === 'v') cuke.push(p);
@@ -27,7 +29,7 @@ function parse(map) {
     const o = { 1: 'right', 2: 'left', 3: 'up', 4: 'down' }[c];
     if (o) s.own.push({ p, d: o, go: false });
   }));
-  return { lv: { w, h, base, wall, cuke, tun, goal, total: s.cups.length }, s };
+  return { lv: { w, h, base, wall, cuke, tun, piano, goal, total: s.cups.length }, s };
 }
 
 const step = (lv, p, d) => p + DIRS[d][0] + DIRS[d][1] * lv.w;
@@ -53,6 +55,7 @@ function move(lv, s0, dir) {
   if (dir !== 'wait') {
     const no = catMove(lv, s, dir, ev);
     if (no) return { no };
+    if (lv.piano.includes(s.cat)) ev.push({ t: 'note', p: s.cat });
   }
   if (won(lv, s)) return { s, ev };
   s.bots.forEach((b, i) => {
