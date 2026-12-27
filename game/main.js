@@ -7,14 +7,14 @@ const store = () => { try { localStorage.setItem('cat-pusher', JSON.stringify(sa
 
 let n = 0, lv, s, hist = [], view, t0 = 0, over = false, timer = 0;
 let dead = false, think = 0, tape = null, stash = null;     // dead 已经走进死局；stash 按「重来」之前的那一局
-// 章节：[名字, 关数, 新元素, 结案语]。关数可以随便改，加起来要等于总关数；每章的片头动画在 intro.js
+// 章节：[名字, 关数, 结案语]。关数可以随便改，加起来要等于总关数；每章的片头动画在 intro.js
 const CHAPTERS = [
-  ['初犯', 7, '杯子、水渍、高柜', '第一次作案，手法生疏，但很可爱。'],
-  ['惯犯', 6, '纸箱', '所有快递箱均已被列为从犯。'],
-  ['主人回家', 6, 'CJM', 'CJM 开始怀疑人生，也开始怀疑猫。'],
-  ['同伙', 6, '扫地机器人', '机器人什么都没看见，也什么都没说。'],
-  ['不速之客', 6, 'CMY、黄瓜', '啵啵被吸秃了一小块，CMY 说下周还来。'],
-  ['铁证如山', 6, '猫隧道、全员到齐'],
+  ['初犯', 7, '第一次作案，手法生疏，但很可爱。'],
+  ['惯犯', 6, '所有快递箱均已被列为从犯。'],
+  ['主人回家', 6, 'CJM 开始怀疑人生，也开始怀疑猫。'],
+  ['同伙', 6, '机器人什么都没看见，也什么都没说。'],
+  ['不速之客', 6, '啵啵被吸秃了一小块，CMY 说下周还来。'],
+  ['铁证如山', 6],
 ];
 const FIRST = CHAPTERS.map((_, c) => CHAPTERS.slice(0, c).reduce((a, q) => a + q[1], 0));   // 每章第一关的序号
 const chap = i => FIRST.findLastIndex(f => f <= i), LAST = LEVELS.length - 1;
@@ -117,9 +117,9 @@ function picture() {
   else { g.fillStyle = '#ffca3a'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#2a2230'; g.font = '260px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.fillText('？', c.width / 2, 405); }
 }
 function list(c = page) {
-  page = c; const [name, count, what] = CHAPTERS[c], at = FIRST[c], ok = isOpen(at), all = LEVELS.slice(at, at + count), now = over ? todo() : n;
+  page = c; const [name, count] = CHAPTERS[c], at = FIRST[c], ok = isOpen(at), all = LEVELS.slice(at, at + count), now = over ? todo() : n;
   $('cname').textContent = `第${'一二三四五六七八九'[c]}章 ${ok ? name : '？？？'}`; $('msay').textContent = '';
-  $('cinfo').textContent = ok ? what : '先把上一章破完';
+  $('cinfo').textContent = ok ? '' : '先把上一章破完';
   $('cpaws').textContent = ok ? `爪印 ${all.reduce((a, l) => a + (save.stars[l.id] || 0), 0)} / ${count * 3}` : '';
   $('prev').disabled = !c; $('foll').disabled = c === CHAPTERS.length - 1; $('film').disabled = !ok; $('tape').hidden = c !== CHAPTERS.length - 1 || !save.stars[LEVELS[LAST].id];
   $('levels').innerHTML = all.map((l, k) => { const i = at + k; return isOpen(i)
@@ -199,7 +199,7 @@ function win() {
     $('wm').textContent = `结案报告：啵啵涉嫌摔碎 ${sum(l => Engine.parse(l.map).lv.total)} 只杯子，留下 ${sum(l => save.stars[l.id])} / ${LEVELS.length * 3} 个爪印，被 CMY 抱走猛吸 ${save.caught || 0} 次。` + (rest ? `还有 ${rest} 起案件没有侦破。` : '全部案件告破。') + '最终结论：不是啵啵干的。'; $('wt').textContent = '本案撤销'; $('next').textContent = '回到选关';
   } : null;
   if (last) { $('wt').textContent = '最后一只杯子也碎了'; $('wm').textContent = '啵啵又回到了沙发上。这一次，CJM 没有生气，点开了监控录像。'; }
-  else if (FIRST.includes(n + 1)) { $('wt').textContent = `「${CHAPTERS[chap(n)][0]}」结案！`; $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + CHAPTERS[chap(n)][3]; }
+  else if (FIRST.includes(n + 1)) { $('wt').textContent = `「${CHAPTERS[chap(n)][0]}」结案！`; $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + CHAPTERS[chap(n)][2]; }
   save.run = null; store();
   $('next').textContent = last ? '看监控' : !FIRST.includes(n + 1) ? '下一关' : '下一章';
   view.happy = true; timer = setTimeout(() => { meow(); $('win').hidden = false; $('next').focus({ preventScroll: true }); }, 650);
