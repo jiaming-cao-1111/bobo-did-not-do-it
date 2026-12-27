@@ -125,7 +125,7 @@ function go(d) {
   if (has('soak')) say('纸箱喝饱了，变成一块纸板路。');
   if (has('clean')) { say('机器人把水吸干了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }
   if (has('jam')) { say('机器人被毛线缠住，彻底罢工了。'); tone(180, 60, .5, 'sawtooth', .07, .25); }
-  if (has('caught')) { setTimeout(meow, 200); say('啵啵被抱住猛吸，跑不掉了！点「撤销」退一步，或者「重来」。'); }
+  if (has('caught')) { setTimeout(meow, 200); say('啵啵被 CMY 抱住猛吸，跑不掉了！点「撤销」退一步，或者「重来」。'); }
   hud();
   if (Engine.won(lv, s)) win(); else ownerTalk(has('smash'));
 }
