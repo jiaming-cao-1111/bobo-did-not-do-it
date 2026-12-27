@@ -182,7 +182,8 @@ function guitar(x, y) {                        // 立在架子上的木吉他
   line('#f3e3c0', 1, () => { for (const k of [-2, 0, 2]) { g.moveTo(x + k, y - 80); g.lineTo(x + k, y + 7); } });
 }
 // 主人：黑色蕾丝长裙、喇叭袖、流苏围巾、挑染碎发
-function owner(x, y, d, t, walk = 0) {
+// m 是过场用的表情：x/y 视线，lid 眼皮(0~1)，brow 抬眉，mouth 嘴型 'o' / 'smile'
+function owner(x, y, d, t, walk = 0, m = {}) {
   const K = '#1f1b25', K2 = '#37313f', K3 = '#544c5e', SK = '#f3d0b5', H = '#7d6f60', HL = '#d9c9a6', SC = '#75604a', SC2 = '#5c4a38';
   const back = d === 'up', side = d === 'left' || d === 'right', sx = d === 'left' ? -1 : 1, f = side ? 5 : 0, sw = Math.sin(t / 420) * 1.5 + walk;
   const lace = (y0, w, n, c) => { for (let i = 0; i < n; i++) oval(-w + (i + .5) * 2 * w / n + sw * .4, y0, w / n + 1, 4.5, c); };
@@ -210,8 +211,9 @@ function owner(x, y, d, t, walk = 0) {
     oval(0, -114, 19, 19, H); box(-5, -101, 10, 9, 3, '#dfb397');
     g.fillStyle = SK; g.beginPath(); g.moveTo(f - 14, -117); g.bezierCurveTo(f - 14, -104, f - 7, -96, f, -96); g.bezierCurveTo(f + 7, -96, f + 14, -104, f + 14, -117); g.bezierCurveTo(f + 12, -129, f - 12, -129, f - 14, -117); g.fill();
     const blink = t % 4100 < 130;
-    for (const e of [-6, 6]) { line('#2a2230', 2, () => { g.moveTo(f + e - 3.6, -112); g.quadraticCurveTo(f + e, -115, f + e + 3.6, -112); }); if (!blink) oval(f + e + (side ? 1 : 0), -110.6, 2, 2.5, '#2a2230'); line('#6b5b4d', 1.5, () => { g.moveTo(f + e - 3.5, -118); g.lineTo(f + e + 3.5, -118.5); }); }
-    line('#b5615c', 2, () => { g.moveTo(f - 3, -101.5); g.quadraticCurveTo(f, -100, f + 3.5, -102); });
+    for (const e of [-6, 6]) { line('#2a2230', 2, () => { g.moveTo(f + e - 3.6, -112); g.quadraticCurveTo(f + e, -115, f + e + 3.6, -112); }); if (!blink) oval(f + e + (side ? 1 : 0) + (m.x || 0), -110.6 + (m.y || 0), 2, 2.5 * (1 - (m.lid || 0)), '#2a2230'); line('#6b5b4d', 1.5, () => { g.moveTo(f + e - 3.5, -118 - (m.brow || 0)); g.lineTo(f + e + 3.5, -118.5 - (m.brow || 0)); }); }
+    if (m.mouth === 'o') oval(f, -101, 2.6, 3.2, '#8f3f3d'); else if (m.mouth === 'smile') line('#b5615c', 2, () => { g.moveTo(f - 4, -102.5); g.quadraticCurveTo(f, -98.5, f + 4.5, -103); });
+    else line('#b5615c', 2, () => { g.moveTo(f - 3, -101.5); g.quadraticCurveTo(f, -100, f + 3.5, -102); });
     // 中分，两侧垂下的碎发
     g.fillStyle = H; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(f * .5, -132); g.bezierCurveTo(s * 13 + f * .5, -133, s * 20, -123, s * 18, -108); g.bezierCurveTo(s * 18, -101, s * 15, -96, s * 13, -93); g.bezierCurveTo(s * 15, -106, s * 13 + f * .4, -120, f * .5, -128); g.fill(); }
     line(HL, 2.2, () => { for (const s of [-1, 1]) { g.moveTo(f * .5 + s, -130); g.bezierCurveTo(s * 13 + f * .4, -125, s * 17, -112, s * 14, -96); g.moveTo(s * 6 + f * .4, -131); g.quadraticCurveTo(s * 17, -127, s * 18, -112); } });
@@ -268,7 +270,7 @@ function bubble(text, x, y, W) {
   box(bx - w / 2 + 3, top + 4, w, h, 16, '#5a2b1a33'); poly('#fff', [tx - 9, top + h - 2], [tx + 11, top + h - 2], [x + 2, top + h + 15]); box(bx - w / 2, top, w, h, 16, '#fff');
   g.fillStyle = '#2a2230'; rows.forEach((r, i) => g.fillText(r, bx, top + 35 + i * 35));
 }
-function cat(x, y, d, t, sq, happy) {           // 纯黑德文卷毛猫：大蝙蝠耳、尖脸、细脖子、长腿、卷毛
+function cat(x, y, d, t, sq, happy, m = {}) {           // 纯黑德文卷毛猫：大蝙蝠耳、尖脸、细脖子、长腿、卷毛
   const K = '#1d1a24', K2 = '#393442', K3 = '#544d61', EAR = '#6d5666', EYE = '#e8d24a';
   const back = d === 'up', side = d === 'left' || d === 'right', sx = d === 'left' ? -1 : 1, wag = Math.sin(t / 380) * 9;
   const curl = (c, ...p) => line(c, 2, () => p.forEach(([a, b]) => { g.moveTo(a - 6, b); g.quadraticCurveTo(a - 3, b - 4, a, b); g.quadraticCurveTo(a + 3, b + 4, a + 6, b); }));
@@ -294,9 +296,10 @@ function cat(x, y, d, t, sq, happy) {           // 纯黑德文卷毛猫：大�
   curl(K3, [-6, -61], [7, -62]);
   if (!back) {
     oval(f, -33, 10, 7, K2);
-    const blink = happy || t % 3400 < 130;
+    const blink = happy || (t % 3400 < 130 && !m.wide);
     for (const e of [-12, 12]) if (blink) line(EYE, 3.5, () => g.arc(f + e, -46, 6, 3.4, 6));
-    else { oval(f + e, -47, 9, 9, EYE, e > 0 ? -.35 : .35); oval(f + e + (side ? 3 : 0), -47, 3.6, 7, '#0c0a10'); oval(f + e - 2.5, -50.5, 2.3, 2.3, '#fff'); }
+    else { oval(f + e, -47, 9, 9, EYE, e > 0 ? -.35 : .35); oval(f + e + (side ? 3 : 0) + (m.x || 0), -47 + (m.y || 0), 3.6 + (m.wide || 0), 7, '#0c0a10'); oval(f + e - 2.5, -50.5, 2.3, 2.3, '#fff');
+      if (m.lid) { g.save(); g.beginPath(); g.ellipse(f + e, -47, 10, 10, 0, 0, 7); g.clip(); g.fillStyle = K; g.fillRect(f + e - 11, -58, 22, 21 * m.lid); g.restore(); } }
     poly('#8a7484', [f - 3.5, -38], [f + 3.5, -38], [f, -34.5]);
     line('#8a7484', 1.8, () => { g.moveTo(f - 5, -31); g.quadraticCurveTo(f - 2, -28.5, f, -33); g.quadraticCurveTo(f + 2, -28.5, f + 5, -31); });
     line('#8a7f94', 1.4, () => { for (const s of [-1, 1]) for (const k of [0, 5]) { g.moveTo(f + s * 10, -34 + k); g.quadraticCurveTo(f + s * 17, -39 + k * 1.6, f + s * 21, -34 + k * 1.4); } });
@@ -312,6 +315,8 @@ globalThis.Draw = {
     if (withCat) { g.scale(.78, .78); owner(76, 126, 'right', 1000); cat(172, 128, 'down', 1000, .06, true); }
     else { box(0, 0, w, h, 12, '#a9b5b8'); g.scale(1.5, 1.5); owner(28, 122, 'down', 1000); }
   },
+  // 过场动画借用这些画法：先把画布交进来
+  kit(ctx) { g = ctx; return { box, oval, poly, line, heart, cat, owner, cup, puddle, torch, guitar, chair, ease, cl, lerp }; },
   size: lv => [(lv.w - 2) * U, (lv.h - 2) * U + TOP + 12], U, TOP,
   pos: (lv, p) => [(p % lv.w - .5) * U, (Math.floor(p / lv.w) - .5) * U + TOP],
   frame(ctx, v, now) {
