@@ -15,11 +15,11 @@ const SHOTS = [
   [39.2, [0, 0, 340, 191], [0, 0, 340, 191]],            // CMY 来了，也在 after 里
   [54.6, [900, -30, 340, 191], [900, -30, 340, 191]],    // 片名
 ];
-const CAPS = [[.6, 4.4, '第一只杯子碎掉的那天晚上，CJM 在加班。'], [9.2, 13.3, '啵啵等了很久。'], [24.8, 27.2, '这是今晚，CJM 第一次看它。'], [27.8, 30.8, '啵啵学会了一件事。'], [31.5, 33.4, '录像放完了。']];
+const CAPS = [[.6, 4.4, '第一只杯子碎掉的那天晚上，CJM 靠咖啡加班。'], [9.2, 13.3, '啵啵等了很久。'], [24.8, 27.2, '这是今晚，CJM 第一次看它。'], [27.8, 30.8, '啵啵学会了一件事。'], [31.5, 33.4, '录像放完了。']];
 const cat0 = 84, near = 24;                      // 啵啵在桌上的位置；near 是凑到 CJM 手边
 
 function draw(ctx, W, H, T, calm) {
-  const K = Draw.kit(ctx), { box, oval, poly, line, heart, arm, cat, owner, cup, puddle, torch, guitar, chair, ease, cl, lerp } = K, g = ctx;
+  const K = Draw.kit(ctx), { box, oval, poly, line, heart, arm, paw, cat, owner, cup, puddle, torch, guitar, chair, ease, cl, lerp } = K, g = ctx;
   const seg = (a, b) => ease(cl((T - a) / (b - a))), on = (a, b) => T >= a && T < b, ms = T * 1000;
   let i = SHOTS.length - 1; while (SHOTS[i][0] > T) i--;
   const [t0, A, B] = SHOTS[i], k = calm ? 0 : ease(cl((T - t0) / ((SHOTS[i + 1]?.[0] ?? END) - t0))), [cx, cy, cw, ch] = A.map((a, n) => lerp(a, B[n], k));
@@ -77,7 +77,7 @@ function draw(ctx, W, H, T, calm) {
   // ---- 杯子：推一下，停一下，再推一下 ----
   const push = seg(18.3, 18.8) * 13 + seg(19.4, 19.9) * 13 + seg(20.6, 21) * 12, cupX = 136 + push, fall = cl((T - 20.95) / .6);
   const drop = () => { if (T < 21.7) cup(cupX + fall * 26, 20 + fall * fall * 150, fall * 1.9); };
-  if (T < 21.8) drop(); else { puddle(214, 142, .8); for (const [x, y, r] of [[184, 150, 0], [236, 128, 2], [206, 160, 4]]) { g.save(); g.translate(x, y); g.rotate(r); poly('#fff', [-7, 5], [7, 3], [0, -8]); g.restore(); } }
+  if (T < 21.8) drop(); else { puddle(214, 146, .9, .42); for (const [x, y, r] of [[184, 150, 0], [236, 128, 2], [206, 160, 4]]) { g.save(); g.translate(x, y); g.rotate(r); poly('#fff', [-7, 5], [7, 3], [0, -8]); g.restore(); } }
 
   // ---- 啵啵 ----
   const hop = cl((T - 3.7) / .7); let x = cat0, y = 10, d = 'left', m = {}, sq = 0, happy = false;
@@ -87,15 +87,12 @@ function draw(ctx, W, H, T, calm) {
     const a = seg(9.3, 9.8), b = seg(11.5, 12.3); x = lerp(lerp(cat0, -30, a), cat0, b); y = 10 + a * (1 - b) * 10 - (b > 0 && b < 1 ? 5 : 0) - Math.sin(cl((T - 9.3) / .5) * 3.14) * 16; d = a > .5 && b < 1 ? 'down' : 'left'; m = { lid: b ? .45 : .1 };
   }
   else if (T < 17.4) { d = 'down'; const c = seg(15.4, 15.8); m = { x: lerp(-4, 4.5, c), y: lerp(-1, 2, c), lid: c ? .12 * (1 - c) : .4, wide: c * 1.5 }; }
-  else if (T < 21.8) { d = 'down'; const c = Math.max(seg(17.8, 18.1) * (1 - seg(20.95, 21.1)), 0); m = { x: lerp(4.5, -4.5, c), y: lerp(2, -1, c), lid: .22 * c, wide: 1 }; if (T > 20.95) m.x = 4.5; m.reach = true; }
+  else if (T < 21.8) { d = 'down'; const c = Math.max(seg(17.8, 18.1) * (1 - seg(20.95, 21.1)), 0); m = { x: lerp(4.5, -4.5, c), y: lerp(2, -1, c), lid: .22 * c, wide: 1 }; if (T > 20.95) m.x = 4.5; m.reach = true; x = cat0 + 2 + push; y -= [[18.3, 18.8], [19.4, 19.9], [20.6, 21]].reduce((h, [a, b]) => h + Math.sin(cl((T - a) / (b - a)) * 3.14) * 2.5, 0); }
   else if (T < 27.4) { const c = seg(24.2, 25.2); x = lerp(cat0, near, c); y = 10 - (c > 0 && c < 1 ? Math.abs(Math.sin(c * 9.42)) * 4 : 0); happy = T > 26; m = { x: -3.5, wide: T < 25 ? 3 : 2 }; }
   else { x = near; d = 'down'; m = { x: lerp(-3, 4.5, seg(29.6, 30)), y: 1, wide: 1.5 }; happy = T < 29; }
   oval(x + 3, y + 19, 24, 7, '#2a100833');
   cat(x, y, d, calm ? 1000 : ms, sq, happy, m);
-  if (m.reach) {                                 // 伸爪：就是右前腿抬起来，不是多一只
-    const r = seg(17.9, 18.3) * (1 - seg(21, 21.25)), px = lerp(x + 6, cupX - 21, r), py = lerp(y + 17, y + 3, r);
-    line('#393442', 9, () => { g.moveTo(x + 5.5, y - 4); g.quadraticCurveTo(lerp(x + 5.5, x + 18, r), lerp(y + 6, y - 14, r), px, py - 2 * (1 - r)); }); oval(px, py + (1 - r), 7, lerp(4.5, 6, r), '#393442');
-  }
+  if (m.reach) paw(x, y, seg(17.9, 18.3) * (1 - seg(21, 21.25)));
   if (look) {                                    // CJM 的右手：先搭在桌上，再伸过去摸摸头
     const r = seg(24.4, 25.6), up = Math.sin(r * 3.14), s = calm ? 0 : Math.sin(ms / 210) * 4 * r;
     arm(-22, -26, lerp(8, near - 8 + s, r) - up * 22, lerp(10, -55 + Math.abs(s) * .3, r) - up * 26, { pat: 1 });

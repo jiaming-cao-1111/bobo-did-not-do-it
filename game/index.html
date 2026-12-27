@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>不是啵啵干的</title>
-<meta name="claude:search" content="不是啵啵干的：一款搞笑的猫咪格子解谜网页小游戏。玩家控制纯黑德文卷毛猫啵啵，跳上桌子和高柜，把杯子推下去摔碎，再绕开水渍回窝装睡；可以推纸箱、搭扫地机器人、钻猫隧道，还会被黄瓜吓得弹起来，并甩开一路跟着的主人，别被来做客的 CMY 抱走。按顺序解锁，每章有一段片头动画，共三十七关，有撤销和提示，画面是黄色背景上的卡通客厅，有电钢琴、吉他、灰沙发和木地板，玩法类似推箱子。Cat puzzle game, Sokoban-like.">
+<meta name="claude:search" content="不是啵啵干的：一款搞笑的猫咪格子解谜网页小游戏。玩家控制纯黑德文卷毛猫啵啵，跳上桌子和高柜，把杯子推下去摔碎，再绕开咖啡渍回窝装睡；可以推纸箱、搭扫地机器人、钻猫隧道，还会被黄瓜吓得弹起来，并甩开一路跟着的主人，别被来做客的 CMY 抱走。按顺序解锁，每章有一段片头动画，共三十七关，有撤销和提示，画面是黄色背景上的卡通客厅，有电钢琴、吉他、灰沙发和木地板，玩法类似推箱子。Cat puzzle game, Sokoban-like.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffca3a,#12383d);--ink:light-dark(#2a2230,#fff3d9);--frame:light-dark(#4b2c1e,#1f1512);--btn:light-dark(#fff6e0,#1f5359);--hot:#e5432f;--soft:light-dark(#f3b51d,#0d2b30)}
@@ -44,6 +44,7 @@ aside{display:grid;gap:14px;align-content:start}
 #opts input{appearance:none;flex:none;margin:0;width:52px;height:30px;border-radius:15px;background:#b9b1bd;position:relative;cursor:pointer;transition:background .15s}#opts input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
 #opts input:checked{background:#17858c}#opts input:checked::after{transform:translateX(22px)}#opts input:focus-visible{outline:3px solid var(--hot);outline-offset:3px}@media(prefers-reduced-motion:reduce){#opts input,#opts input::after{transition:none}}
 body:not([data-scene=title]) #title,body:not([data-scene=map]) #map,body:not([data-scene=game]) main{display:none}
+#opts #wipe button:not(.hot){--btn:#efe9f1;--soft:#cfc6d3;--ink:#2a2230}#wipe1{width:100%}#sure:not([hidden]){display:grid;gap:4px;background:#fdeceb;border-radius:12px;padding:12px;margin-top:8px;text-align:center}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(6vh,24px) 16px max(6vh,28px);background:#c3bab0;color-scheme:light;--ink:#2a2230;--btn:#fff6e0;--soft:#7d5c42}
 #title canvas{position:absolute;inset:0;width:100%;height:100%;cursor:auto}#title h1{position:relative;font-size:clamp(46px,12vw,104px);color:#2a2230;-webkit-text-stroke:12px #fff;paint-order:stroke fill;text-align:center;transform:rotate(-3deg)}
 #title .bar{position:relative;gap:12px}#title button{min-height:56px;padding:0 24px;font-size:19px}#title .hot{color:#fff;--soft:#8f2318}
@@ -81,6 +82,8 @@ body:not([data-scene=title]) #title,body:not([data-scene=map]) #map,body:not([da
 <dialog id="opts" aria-labelledby="optt"><h2 id="optt">设定</h2>
 <label><span>声音</span><input type="checkbox" role="switch" id="snd"></label>
 <label><span>咪的第六感<small>走进死路时，啵啵会有种不祥的预感。</small></span><input type="checkbox" role="switch" id="sense"></label>
+<label><span>解锁全部关卡<small>不用按顺序，每一关都能直接玩。</small></span><input type="checkbox" role="switch" id="all"></label>
+<div id="wipe"><button id="wipe1">重开存档</button><div id="sure" role="group" aria-labelledby="suret" hidden><p id="suret">所有通关进度和爪印都会清空，找不回来。确定重开吗？</p><div class="bar"><button id="wipe0">算了</button><button id="wipe2" class="hot">清空重开</button></div></div></div>
 <button id="optx" class="hot">好了</button></dialog>
 <script src="engine.js"></script><script src="levels.js"></script><script src="draw.js"></script><script src="story.js"></script><script src="intro.js"></script><script src="main.js"></script>
 </body></html>

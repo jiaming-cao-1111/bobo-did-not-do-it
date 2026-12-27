@@ -1,7 +1,7 @@
 {
 const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let save = { stars: {}, at: 0, mute: false, sense: false };   // sense：咪的第六感，走进死局时提醒
+let save = { stars: {}, at: 0, mute: false, sense: false, all: false };   // sense：咪的第六感，走进死局时提醒；all：解锁全部关卡
 try { Object.assign(save, JSON.parse(localStorage.getItem('cat-pusher') || '{}')); } catch {}
 const store = () => { try { localStorage.setItem('cat-pusher', JSON.stringify(save)); } catch {} };
 
@@ -18,7 +18,7 @@ const CHAPTERS = [
 ];
 const FIRST = CHAPTERS.map((_, c) => CHAPTERS.slice(0, c).reduce((a, q) => a + q[1], 0));   // 每章第一关的序号
 const chap = i => FIRST.findLastIndex(f => f <= i), LAST = LEVELS.length - 1;
-const isOpen = i => !i || !!save.stars[LEVELS[i].id] || !!save.stars[LEVELS[i - 1].id];      // 过了前一关才开下一关
+const isOpen = i => save.all || !i || !!save.stars[LEVELS[i].id] || !!save.stars[LEVELS[i - 1].id];      // 过了前一关才开下一关
 const todo = () => Math.max(0, LEVELS.findIndex((l, i) => isOpen(i) && !save.stars[l.id]));
 // 爪印：不用走最短路。多走四分之一以内三个，多走四分之三以内两个
 const three = b => b + Math.max(3, Math.ceil(b * .25)), two = b => b + Math.max(8, Math.ceil(b * .75));
@@ -61,7 +61,7 @@ function meow() {
 const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch {} };
 
 // ---------- 台词 ----------
-const NO = { wet: '湿的？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在沙发上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', wall: '', owner: '这是人，不是猫爬架。', caught: '挣扎也没用，已经被抱住了。点「撤销」退回去吧。', seen: 'CJM 正盯着呢！躲到高柜后面，就能把人甩掉。' };
+const NO = { wet: '咖啡？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在沙发上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', wall: '', owner: '这是人，不是猫爬架。', caught: '挣扎也没用，已经被抱住了。点「撤销」退回去吧。', seen: 'CJM 正盯着呢！躲到高柜后面，就能把人甩掉。' };
 const SMASH = ['它自己掉的。', '是地心引力，不是我。', '本来就放歪了。', '只是帮你检查质量。', '我还没用力呢。'];
 const ENDS = ['CJM 回来时，啵啵睡得很香。', '现场只剩一只无辜的啵啵。', '证据不足，无法起诉啵啵。', '啵啵表示：一直在睡觉。'];
 // 台词分工：CJM 只操心杯子，抱猫、亲猫、吸猫的话都归 CMY（pal 开头和 caught）。CJM：chase 平时，near 走到啵啵跟前，lost 看不见啵啵，smash 杯子碎了
@@ -75,18 +75,46 @@ const TALK = {
   palSmash: ['碎得好！妈妈喜欢❤️', '嘿嘿，坏咪咪，更爱了！'],
   smash: ['啵！啵！', '那是我最喜欢的杯子！', '我听见了！！', '这个月第几个了？'],
 };
+// 彩蛋：CJM 和 CMY 同时在场时一人一句。1 是 CMY，0 是 CJM；CJM 负责吐槽 CMY 变态，不骂啵啵
+const DUO = {
+  caught: [
+    [[1, '嘿嘿啵啵嘿嘿❤️'], [0, '好变态。'], [1, '谢谢夸奖嘿嘿！']],
+    [[1, '是肚皮！是肚皮啊！！'], [0, '好变态。']],
+    [[1, '吸——————哈！'], [0, '轻点儿。'], [1, '轻不了嘿嘿！']],
+    [[1, '让我闻闻你的小脚！'], [0, '轻点儿。']],
+  ],
+  chat: [
+    [[1, '嘿嘿，小脚……'], [0, '好变态。']],
+    [[1, '它掉的毛能给我吗？'], [0, '好变态。']],
+    [[0, '你到底是来看谁的？'], [1, '啵啵。'], [0, '……行。']],
+    [[0, '帮我看着杯子。'], [1, '什么杯子？我只看见猫。']],
+  ],
+  smash: [
+    [[0, '我的咖啡！！'], [1, '碎得好！妈妈喜欢❤️'], [0, '你站哪边的？']],
+    [[0, '这个月第几个了？'], [1, '我再给它买十个！']],
+    [[0, '那杯我一口没喝！'], [1, '坏咪咪，更爱了嘿嘿！']],
+  ],
+};
+let queue = [], lastDuo = null;
+const hush = () => { talk = ''; queue = []; };
 let who = 0, talk = '', talkEnd = 0, nextTalk = 2, lastTalk = '';
-function speak(kind) {
-  const a = TALK[kind].filter(t => t !== lastTalk); talk = lastTalk = a[Math.floor(Math.random() * a.length)];
-  talkEnd = performance.now() + 2600; nextTalk = hist.length + 5 + Math.floor(Math.random() * 4);
+function utter(text, ms = 2600) {
+  talk = lastTalk = text; talkEnd = performance.now() + ms;
   [0, .09, .18].forEach((d, i) => tone(300 + i * 40, 250 + i * 50, .07, 'triangle', .07, d + .1));
 }
+const later = () => { nextTalk = hist.length + 5 + Math.floor(Math.random() * 4); };
+function speak(kind) { const a = TALK[kind].filter(t => t !== lastTalk); queue = []; utter(a[Math.floor(Math.random() * a.length)]); later(); }
+function chat(kind) { const a = DUO[kind].filter(c => c !== lastDuo); lastDuo = a[Math.floor(Math.random() * a.length)]; queue = [...lastDuo]; talk = ''; talkEnd = 0; chatOn(); later(); }
+function chatOn() { const [pal, text] = queue.shift(); who = s.own.findIndex(o => !!o.pal === !!pal); utter(text, 2000); }
 function ownerTalk(smashed) {
   if (!s.own.length) return;
   const pal = s.own.findIndex(o => o.pal), CJM = s.own.findIndex(o => !o.pal);
-  if (s.caught) { who = pal; return speak('caught'); }
+  const duo = pal >= 0 && CJM >= 0;
+  if (s.caught) { if (duo) return chat('caught'); who = pal; return speak('caught'); }
+  if (smashed && duo) return chat('smash');
   if (smashed) { who = CJM >= 0 ? CJM : pal; return speak(CJM >= 0 ? 'smash' : 'palSmash'); }
-  if (hist.length < nextTalk) return;
+  if (hist.length < nextTalk || queue.length) return;
+  if (duo && Math.random() < .5) return chat('chat');
   who = Math.floor(Math.random() * s.own.length);
   const o = s.own[who], near = Object.keys(Engine.DIRS).some(d => Engine.step(lv, o.p, d) === s.cat);
   if (o.pal) return speak(near ? 'palNear' : 'palChase');
@@ -105,7 +133,7 @@ function hud() {
 let scene = '', page = 0;
 function show(x) {
   scene = document.body.dataset.scene = x; scrollTo(0, 0);
-  if (x !== 'game') { clearTimeout(timer); clearTimeout(think); talk = ''; }
+  if (x !== 'game') { clearTimeout(timer); clearTimeout(think); hush(); }
   if (x === 'title') { $('start').textContent = Object.keys(save.stars).length || hist.length ? `继续第 ${(over ? todo() : n) + 1} 关` : '开始'; $('start').focus({ preventScroll: true }); }
   if (x === 'map') { list(chap(n)); $('levels').querySelector('[aria-current=true]')?.focus({ preventScroll: true }); }
   if (x === 'game') { fit(); cv.focus({ preventScroll: true }); }
@@ -144,7 +172,7 @@ function fit() {
 }
 function load(i) {
   clearTimeout(timer); clearTimeout(think); dead = false; stash = tape = null;
-  n = i; save.at = LEVELS[i].id; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; talk = ''; nextTalk = 2;
+  n = i; save.at = LEVELS[i].id; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; hush(); nextTalk = 2;
   $('win').hidden = true; $('name').textContent = `第 ${i + 1} 关：${LEVELS[i].name}`; $('note').textContent = LEVELS[i].note;
   $('wait').hidden = !Engine.ticks(s) && !lv.tun.length; say((i ? '' : matchMedia('(pointer: coarse)').matches ? '手指在房间里滑动，啵啵就会走。' : '用方向键移动啵啵。') + (LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。'));
   rest(); hud(); fit();
@@ -168,9 +196,9 @@ function go(d) {
   else if (has('push') || has('soak') || has('slide')) tone(140, 100, .12, 'sawtooth', .07);
   else if (d !== 'wait' && !has('note')) tone(330, 240, .05, 'triangle', .09);
   if (has('note') && d !== 'wait') { pianoPlay(); view.notes = key; }
-  if (r.ev.some(e => e.box)) say('杯子把纸箱砸扁了！水被吸干，变成一块纸板路。' + (s.cups.length ? '' : '快回沙发装睡！'));
-  if (has('soak')) say('纸箱喝饱了，变成一块纸板路。');
-  if (has('clean')) { say('机器人把水吸干了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }
+  if (r.ev.some(e => e.box)) say('杯子把纸箱砸扁了！咖啡被吸干，变成一块纸板路。' + (s.cups.length ? '' : '快回沙发装睡！'));
+  if (has('soak')) say('纸箱喝饱了咖啡，变成一块纸板路。');
+  if (has('clean')) { say('机器人把咖啡吸干了，今晚不用睡了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }
   if (s.own.some((o, i) => !o.pal && o.at >= 0 && hist[hist.length - 1].s.own[i].at < 0) && !has('smash')) say('被 CJM 发现了！绕到高柜后面，就能甩掉。');
   if (s.own.some((o, i) => !o.pal && o.at < 0 && hist[hist.length - 1].s.own[i].at >= 0) && !has('smash')) { say('甩掉了！CJM 找不到啵啵，愣在原地。'); tone(420, 640, .12, 'sine', .08, .1); }
   if (!s.caught && !Engine.won(lv, s) && Engine.reach(lv, s).includes(s.cat) && Engine.height(lv, s, s.cat) < 2) say('CMY 凑过来了！下一步不跑开，就要被抱走了。');
@@ -208,7 +236,7 @@ function win() {
 }
 function undo() {
   if (!hist.length && stash) { ({ hist, s } = stash); stash = null; rest(); hud(); say('回到刚才那局了。'); check(); return; }
-  if (!hist.length || (over && $('win').hidden)) return; talk = ''; nextTalk = Math.min(nextTalk, hist.length + 4); clearTimeout(timer); over = false; dead = false; $('win').hidden = true; const h = hist.pop(); s = h.s; rest(h.d === 'wait' ? 'down' : h.d); hud(); say('刚才什么都没发生。'); check();
+  if (!hist.length || (over && $('win').hidden)) return; hush(); nextTalk = Math.min(nextTalk, hist.length + 4); clearTimeout(timer); over = false; dead = false; $('win').hidden = true; const h = hist.pop(); s = h.s; rest(h.d === 'wait' ? 'down' : h.d); hud(); say('刚才什么都没发生。'); check();
 }
 function hint() {
   if (over) return;
@@ -220,7 +248,7 @@ function hint() {
 }
 
 // 通关后的揭晓；看完或跳过都回到原来的画面
-const watch = (done, reel = 'end') => { talk = ''; Story.play({ reel, ac: save.mute ? null : ac, done }); };
+const watch = (done, reel = 'end') => { hush(); Story.play({ reel, ac: save.mute ? null : ac, done }); };
 const next = () => { if (tape) { const report = tape; tape = null; return watch(() => { report(); $('next').focus({ preventScroll: true }); }); } n === LAST ? show('map') : enter(n + 1); };
 for (const [id, f] of Object.entries({ undo, reset, wait: () => go('wait'), hint, again: () => load(n), next, start: () => enter(over ? todo() : n), pick: () => show('map'), tomap: () => show('map'), tomap2: () => show('map'), home: () => show('title'),
   prev: () => list(page - 1), foll: () => list(page + 1), film: () => watch(() => $('film').focus({ preventScroll: true }), page + 1), tape: () => watch(() => $('tape').focus({ preventScroll: true })) })) $(id).addEventListener('click', () => { wake(); f(); });
@@ -228,11 +256,17 @@ $('levels').addEventListener('click', e => { const b = e.target.closest('button'
   if (isOpen(i)) enter(i); else { $('msay').textContent = '还没解锁，先过前一关。'; tone(160, 90, .1, 'triangle', .2); } });
 // 设定
 const opts = $('opts');
-for (const b of document.querySelectorAll('.set')) b.addEventListener('click', () => { $('snd').checked = !save.mute; $('sense').checked = save.sense; opts.showModal(); });
+for (const b of document.querySelectorAll('.set')) b.addEventListener('click', () => { $('snd').checked = !save.mute; $('sense').checked = save.sense; $('all').checked = !!save.all; sure(false); opts.showModal(); });
+// 重开存档：先问一次。清掉进度、爪印和没打完的那一局，解锁全部也关掉；声音和咪的第六感保留
+function sure(on) { $('sure').hidden = !on; $('wipe1').hidden = on; $('optx').hidden = on; }
+$('wipe1').addEventListener('click', () => { sure(true); $('wipe0').focus(); });
+$('wipe0').addEventListener('click', () => { sure(false); $('wipe1').focus(); });
+$('wipe2').addEventListener('click', () => { save = { stars: {}, at: 0, mute: save.mute, sense: save.sense }; hist = []; load(0); opts.close(); show('title'); });
 $('optx').addEventListener('click', () => opts.close());
 opts.addEventListener('click', e => { if (e.target === opts) { const r = opts.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) opts.close(); } });   // 点外面也能关
 $('snd').addEventListener('change', e => { save.mute = !e.target.checked; store(); wake(); meow(); });
 $('sense').addEventListener('change', e => { save.sense = e.target.checked; store(); if (save.sense) check(); else { clearTimeout(think); if (dead) { dead = false; hud(); say(''); } } });
+$('all').addEventListener('change', e => { save.all = e.target.checked; store(); if (scene === 'map') list(); });
 const KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || opts.open) return;
@@ -275,6 +309,7 @@ function loop(now) {
     Story.title(c.getContext('2d'), w, h, still.matches ? 1 : now / 1000, still.matches);
   }
   if (scene !== 'game') return;
+  if (queue.length && now > talkEnd + 150) chatOn();
   view.talk = now < talkEnd ? talk : ''; view.who = who; view.still = still.matches; view.t = still.matches ? 9999 : now - t0;
   const k = cv.width / Draw.size(lv)[0]; ctx.setTransform(k, 0, 0, k, 0, 0);
   Draw.frame(ctx, view, now);
@@ -283,7 +318,7 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ n: LEVELS[n].id, moves: hist.map(h => h.d) }));
 Story.addIntros(CHAPTERS.map((c, i) => [`第${'一二三四五六七八九'[i]}章`, c[0]]));
 const start = d => {
-  const live = !!d; d ||= save.run;
+  const live = d?.moves?.length > 0; if (!live) d = save.run;      // 公开链接第一次打开也会给一个空的 d，那不算玩到一半
   Draw.portrait($('me')); Draw.portrait($('duo'), true);
   const at = LEVELS.findIndex(l => l.id === (d?.n ?? save.at)), ok = at >= 0 && isOpen(at); if (!ok) d = null;
   load(ok ? at : todo());

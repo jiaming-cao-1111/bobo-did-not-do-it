@@ -37,14 +37,15 @@ function stage(ctx, W, H, T, calm, title, play, z = Math.min(W / 470, H / 264), 
 const SOFA = [-160, 58];
 // 标题画面：一直循环，啵啵把杯子推下去，然后装作没事
 const LOOP = 7;
-const tease = ({ cat, cup, puddle, line, oval, poly, g, seg, on, now, t, lerp }) => {
+const tease = ({ cat, paw, cup, puddle, line, oval, poly, g, seg, on, now, t, lerp }) => {
   const push = seg(1.6, 2.3), fall = Math.min(1, Math.max(0, (t - 2.3) / .4)) ** 2, back = 1 - seg(2.5, 2.8), arm = seg(1.2, 1.6) * back;
-  if (t >= 2.7) { g.globalAlpha = 1 - seg(6, 6.5); puddle(38, 104, .8); for (const [x, y] of [[12, 98], [30, 110], [52, 96], [64, 108]]) poly('#fff', [x, y], [x + 9, y - 5], [x + 7, y + 5]); g.globalAlpha = 1; }
+  if (t >= 2.7) { g.globalAlpha = 1 - seg(6, 6.5); puddle(38, 106, .9, .42); for (const [x, y] of [[12, 98], [30, 110], [52, 96], [64, 108]]) poly('#fff', [x, y], [x + 9, y - 5], [x + 7, y + 5]); g.globalAlpha = 1; }
   if (t < 2.7) { const x = lerp(88, 58, push) - fall * 18; g.save(); g.translate(x, lerp(20, 100, fall)); g.rotate(-fall * 1.6); cup(0, 0); g.restore(); }
   else if (t > 6.4) { g.globalAlpha = seg(6.4, 6.9); cup(88, 20); g.globalAlpha = 1; }
   g.save(); g.translate(268, 0); g.scale(-1, 1);                                                // 左右翻过来画，爪子朝左伸
-  cat(134, 10, 'down', now, 0, t > 3.6 && t < 6, { reach: arm > 0, wide: on(2.3, 3.6) ? 1.5 : .6, x: t < 2.9 ? 4 : 0, y: on(2.3, 2.9) ? 2 : 0 });
-  if (arm > 0) { const h = lerp(146, 168 + push * 30, arm); line('#393442', 9, () => { g.moveTo(139.5, 6); g.quadraticCurveTo(150, -2, h, 10); }); oval(h, 12, 7, 5, '#393442'); }
+  const go = push * 30 * (1 - seg(6.05, 6.6)), hop = Math.abs(Math.sin(go / 30 * Math.PI)) * 3, cx = 130 + go;      // 身子跟着往前挪，爪子不用伸长
+  cat(cx, 10 - hop, 'down', now, 0, t > 3.6 && t < 6, { reach: arm > 0, wide: on(2.3, 3.6) ? 1.5 : .6, x: t < 2.9 ? 4 : 0, y: on(2.3, 2.9) ? 2 : 0 });
+  if (arm > 0) paw(cx, 10 - hop, arm);
   g.restore();
 };
 Story.title = (ctx, W, H, t, calm) => stage(ctx, W, H, 100 * LOOP + CARD + t % LOOP, calm, null, k => tease({ ...k, t: t % LOOP, on: (a, b) => t % LOOP >= a && t % LOOP < b, seg: (a, b) => k.ease(k.cl((t % LOOP - a) / (b - a))) }), W < H ? W / 280 : Math.min(W / 440, H / 330), W < H ? 112 : 20);
@@ -61,7 +62,7 @@ const S = {
       const cx = lerp(a[0] + 44, 100, put), cy = lerp(48 - a[2], 20, put); if (put < 1) cup(cx, cy);
       arm(a[0] + 13, 32 - a[2], lerp(cx - 19, a[0] + 27, down), lerp(cy - 6, 74, down));
     }
-    say('杯子放桌上了，应该没事吧？', a[0], -20, 2.2, 3.9); say('我回去继续工作了。', a[0], -20, 4.1, 5.7);
+    say('咖啡放桌上了，应该没事吧？', a[0], -20, 2.2, 3.9); say('我回去继续工作了。', a[0], -20, 4.1, 5.7);
   }, sound: ({ note, noise }) => [[2.1, () => noise(.05, 1500, .15)], ...[[.2, 72], [.6, 76], [1, 79], [7.4, 84], [7.5, 88]].map(([t, m]) => [t, () => note(m)])] },
   // 二：快递到了
   2: { len: 7.6, marks: [1.9, 4.2], pic: 6.6, play({ cat, owner, carton, cup, arm, g, seg, on, say, walk, jump, now, t, lerp }) {
@@ -81,11 +82,11 @@ const S = {
     say('快递先放这儿，加完班再拆。', a[0], -20, 2.9, 4.4);
   }, sound: ({ note, noise, meow }) => [[2.2, () => noise(.18, 200, .3)], [6.1, () => noise(.08, 300, .15)], [6.6, () => meow(.35, .14)], ...[[.2, 67], [.6, 72], [1, 76], [6.4, 79]].map(([t, m]) => [t, () => note(m)])] },
   // 三：居家办公
-  3: { len: 7.8, marks: [1.7, 3.7], pic: 4.6, play({ cat, owner, cup, arm, box, line, oval, g, seg, say, walk, now, t, lerp }) {
+  3: { len: 7.8, marks: [1.7, 3.7], pic: 4.6, play({ cat, paw, owner, cup, arm, box, oval, g, seg, say, walk, now, t, lerp }) {
     const a = walk(.3, 1.6, -280, -48), r = 1 - seg(1.5, 1.8);
     cup(152 + (1 - r) * 0, 20); const away = t > 5.4;
     cat(104, 10, 'down', now, 0, t > 6.4, { reach: true, wide: 1.2, x: away ? 3.5 : t > 1.2 ? -4.6 : 4.6, y: away ? -3 : 0 });
-    line('#393442', 9, () => { g.moveTo(109.5, 6); g.quadraticCurveTo(lerp(109.5, 122, r), lerp(16, -4, r), lerp(110, 131, r), lerp(25, 13, r)); }); oval(lerp(110, 131, r), lerp(27, 13, r), 7, 5, '#393442');
+    paw(104, 10, r);
     owner(a[0], FLOOR - a[2], 'right', now, a[1], { reach: true, brow: t > 1.7 ? 2 : 0, x: 1.4, y: -1, mouth: t > 3.6 ? 'smile' : '' });
     g.save(); g.translate(a[0] + 29, 60 - a[2]); g.rotate(-.12); box(-21, -15, 42, 30, 3, '#aeb5ba'); box(-21, -15, 42, 27, 3, '#d3d8db'); oval(0, -2, 3.5, 3, '#9aa1a7'); g.restore();   // 电脑夹在胳膊下面
     arm(a[0] + 13, 32 - a[2], a[0] + 29, 74 - a[2]);
@@ -134,7 +135,7 @@ const S = {
 // 结局的前半段：CJM 问啵啵为什么总摔杯子，想起监控，在手机上翻到第一晚，点开以后接上回忆（story.js 的 end）
 const PRE = 22, SKIP = 1, ROWS = ['今天 18:40', '今天 15:12', '今天 09:26', '昨天 21:03', '上周六', '上周三', '上个月'], LAST_ROW = '第一晚 23:00';
 const mess = ({ g, puddle, poly }) => {          // 地上的碎杯子
-  g.save(); g.translate(40, 108); g.scale(1.25, .5); puddle(0, 0, .62); g.restore(); for (const [u, v, r, k] of [[2, 100, .3, 1], [80, 96, 2, 1.1], [14, 118, 4, .8], [68, 118, 1, 1]]) { g.save(); g.translate(u, v); g.rotate(r); g.scale(k, k); poly('#d9d2c8', [-7, 7], [8, 5], [1, -6]); poly('#fff', [-7, 5], [7, 3], [0, -8]); g.restore(); }
+  puddle(40, 108, .8, .42); for (const [u, v, r, k] of [[2, 100, .3, 1], [80, 96, 2, 1.1], [14, 118, 4, .8], [68, 118, 1, 1]]) { g.save(); g.translate(u, v); g.rotate(r); g.scale(k, k); poly('#d9d2c8', [-7, 7], [8, 5], [1, -6]); poly('#fff', [-7, 5], [7, 3], [0, -8]); g.restore(); }
 };
 const hold = ({ g, box, arm, lerp }, x, Y, k) => { const hx = lerp(x + 26, x + 30, k), hy = lerp(Y - 20, Y - 50, k); g.save(); g.translate(hx + 2, hy - 12); g.rotate(.12); box(-9, -16, 18, 32, 4, '#26222d'); box(-7, -13, 14, 26, 2, '#9fd0ff'); g.restore(); arm(x + 12, Y - 68, hx, hy); };   // 举着手机看
 const dusk = g => { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(246,212,186)'; g.fillRect(-700, -800, 1400, 1700); g.restore(); };

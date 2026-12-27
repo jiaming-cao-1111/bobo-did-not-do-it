@@ -120,11 +120,14 @@ function bed(x, y) {                          // 终点：双人小灰沙发，�
   for (const k of [-47, 31]) { box(x + k, y - 20, 16, 55, 7.5, '#6b6f78'); box(x + k + 2, y - 18, 12, 8, 4, '#8b909a'); }   // 扶手
   oval(x, y + 13, 7, 5.5, '#e0508a'); for (const [a, b] of [[-9, 6], [-3.5, 2], [3.5, 2], [9, 6]]) oval(x + a, y + b, 2.8, 3.6, '#e0508a');
 }
-function puddle(x, y, k) {
-  if (k <= 0) return; g.save(); g.translate(x, y); g.scale(k, k);
-  oval(0, 2, 43, 33, '#4aa9d8'); oval(-27, 22, 16, 13, '#4aa9d8'); oval(29, -22, 15, 12, '#4aa9d8');
-  oval(0, 0, 38, 28, '#86d3f3'); oval(-14, -14, 14, 5, '#e2f7ff', -.4);
-  poly('#fff', [10, 4], [22, -2], [20, 11]); poly('#e5432f', [-14, 10], [-4, 7], [-5, 17]); poly('#fff', [-2, -6], [6, -12], [7, -3]);
+function puddle(x, y, k, flat = 1) {             // 打翻的咖啡和碎杯子；flat 压扁，给过场里平视的地面用
+  if (k <= 0) return; g.save(); g.translate(x, y); g.scale(k, k * flat);
+  const blob = (c, d) => { g.fillStyle = c; g.beginPath(); g.moveTo(-40 + d, 2); g.bezierCurveTo(-42 + d, -18 + d, -24, -30 + d, -8, -24 + d); g.bezierCurveTo(4, -34 + d, 30 - d, -30 + d, 32 - d, -14 + d * .6); g.bezierCurveTo(44 - d, -8, 44 - d, 16 - d * .4, 28 - d * .5, 20 - d * .5); g.bezierCurveTo(20, 32 - d, -4, 30 - d, -12, 23 - d * .7); g.bezierCurveTo(-28, 28 - d, -42 + d, 18 - d * .5, -40 + d, 2); g.fill(); };
+  blob('#7a4a26', 0); blob('#a06a3c', 2.5); blob('#8f5a30', 7);
+  for (const [a, b, r] of [[-37, -25, 4], [40, 27, 4.5], [-30, 33, 2.8], [39, -29, 2.8]]) oval(a, b, r, r, '#8f5a30');
+  g.globalAlpha *= .55; line('#fff1dc', 3, () => { g.moveTo(-29, -3); g.quadraticCurveTo(-27, -15, -13, -17); g.moveTo(16, 17); g.quadraticCurveTo(26, 13, 29, 5); }); g.globalAlpha /= .55;
+  line('#fff', 5, () => g.arc(-13, 9, 8, .6, 3.9));                                                    // 断掉的杯把
+  for (const [a, c] of [[[8, 6, 25, -5, 24, 14], '#fff'], [[-6, -5, 8, -17, 11, -3], '#fff'], [[-4.5, -6.2, 0, -10, 10, -6, 10.7, -3.6], '#e5432f']]) poly(c, ...Array.from({ length: a.length / 2 }, (_, k) => [a[k * 2], a[k * 2 + 1]]));
   g.restore();
 }
 function card(x, y) {
@@ -287,6 +290,11 @@ function bubble(text, x, y, W) {
   box(bx - w / 2 + 3, top + 4, w, h, 16, '#5a2b1a33'); poly('#fff', [tx - 9, top + h - 2], [tx + 11, top + h - 2], [x + 2, top + h + 15]); box(bx - w / 2, top, w, h, 16, '#fff');
   g.fillStyle = '#2a2230'; rows.forEach((r, i) => g.fillText(r, bx, top + 35 + i * 35));
 }
+// 抬起来推东西的右前腿：和站着的腿一样长，绕着肩膀转，不会伸长。r 从 0（踩地）到 1（往右平推）
+function paw(x, y, r) {
+  const X = x + 5.5, Y = y - 7, a = lerp(1.57, .28, r), L = 24, hx = X + Math.cos(a) * L, hy = Y + Math.sin(a) * L;
+  line('#393442', 9, () => { g.moveTo(X, Y); g.quadraticCurveTo(X + Math.cos(a - .3) * L * .5, Y + Math.sin(a - .3) * L * .5, hx, hy); }); oval(hx + r, hy + 1 - r, 7 - r, 4.5 + r * 1.5, '#393442');
+}
 function cat(x, y, d, t, sq, happy, m = {}) {           // 纯黑德文卷毛猫：大蝙蝠耳、尖脸、细脖子、长腿、卷毛
   const K = '#1d1a24', K2 = '#393442', K3 = '#544d61', EAR = '#6d5666', EYE = '#e8d24a';
   const back = d === 'up', side = d === 'left' || d === 'right', sx = d === 'left' ? -1 : 1, wag = Math.sin(t / 380) * 9;
@@ -333,7 +341,7 @@ globalThis.Draw = {
     else { box(0, 0, w, h, 12, '#a9b5b8'); g.scale(1.5, 1.5); owner(28, 122, 'down', 1000); }
   },
   // 过场动画借用这些画法：先把画布交进来
-  kit(ctx) { g = ctx; return { box, oval, poly, line, heart, arm, cat, owner, friend, cup, puddle, torch, guitar, chair, robot, carton, cuke, tunnel, bed, ease, cl, lerp }; },
+  kit(ctx) { g = ctx; return { box, oval, poly, line, heart, arm, paw, cat, owner, friend, cup, puddle, torch, guitar, chair, robot, carton, cuke, tunnel, bed, ease, cl, lerp }; },
   size: lv => [(lv.w - 2) * U, (lv.h - 2) * U + TOP + 12], U, TOP,
   pos: (lv, p) => [(p % lv.w - .5) * U, (Math.floor(p / lv.w) - .5) * U + TOP],
   frame(ctx, v, now) {
