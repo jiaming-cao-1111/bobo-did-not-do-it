@@ -107,14 +107,14 @@ const S = {
     const cy = SOFA[1] - Math.sin(up * Math.PI) * 96; cat(SOFA[0], cy, 'down', now, up > 0 && up < 1 ? -.14 : 0, t < .4, { x: 4.4, wide: t > 1.2 ? 2 : 0 });
     friend(f[0], FLOOR - f[2], 'left', now, f[1]);
     // 手里的塑料袋：先晃，歪到一边，黄瓜就从袋口滑出来，掉到地上往沙发滚
-    const hx = f[0] - 42, hy = FLOOR + 20 - 63 - f[2] - Math.sin(now / 260) * 2, tip = seg(6.6, 7) * (1 - seg(7.6, 8));
-    g.save(); g.translate(hx, hy); g.rotate(f[1] * .03 - tip * .55 + (t > 5.2 && t < 6.6 ? Math.sin(t * 14) * .06 : 0));
+    const hx = f[0] - 14 - f[1], hy = FLOOR + 20 - 43 - f[2], tip = seg(6.6, 7) * (1 - seg(7.6, 8));
+    g.save(); g.translate(hx, hy); g.rotate(f[1] * .03 - tip * .55 + (t > 5.2 && t < 6.6 ? Math.sin(t * 14) * .06 : 0)); g.scale(.78, .78);
     if (t < 7) { g.save(); g.translate(-9, 17); g.rotate(1.25); g.scale(.62, .62); cuke(0, 0); g.restore(); }
     for (const [x, y, r] of [[4, 11, -.3], [12, 13, .35], [8, 7, .05]]) oval(x, y, 5, 11, '#6fb35a', r);          // 青菜叶子
     line('#e8edf0', 3, () => { g.moveTo(-12, 20); g.quadraticCurveTo(-9, 2, 0, 0); g.quadraticCurveTo(9, 2, 12, 20); });
     poly('#f5f8fae6', [-17, 17], [-8, 21], [0, 18], [8, 21], [17, 17], [20, 50], [13, 56], [-13, 56], [-20, 50]);
     line('#cfd8dd', 1.5, () => { g.moveTo(-10, 25); g.lineTo(-13, 50); g.moveTo(11, 26); g.lineTo(14, 48); }); oval(0, 39, 7, 7, '#e5432f'); g.restore();
-    if (t >= 7) { const x = lerp(lerp(hx - 24, hx - 40, fall), -112, roll), y = lerp(hy + 14, 117, fall * fall) - Math.abs(Math.sin(roll * Math.PI * 2)) * 12 * (1 - roll), k = lerp(.62, 1, fall); g.save(); g.translate(x, y); g.rotate(1.25 * (1 - fall) - Math.sin(roll * Math.PI * 2) * .25); g.scale(k, k); cuke(0, 0); g.restore(); }
+    if (t >= 7) { const x = lerp(lerp(hx - 24, hx - 40, fall), -112, roll), y = lerp(hy + 11, 117, fall * fall) - Math.abs(Math.sin(roll * Math.PI * 2)) * 12 * (1 - roll), k = lerp(.62, 1, fall); g.save(); g.translate(x, y); g.rotate(1.25 * (1 - fall) - Math.sin(roll * Math.PI * 2) * .25); g.scale(k, k); cuke(0, 0); g.restore(); }
     if (t > 8.1 && t < 9.1) { g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.font = '46px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.strokeText('！', -112, -30); text('！', -112, -30, 46, '#e5432f'); }
     say('嘿嘿，啵啵——', f[0], -18, 1.6, 3.2); say('啵啵，CMY 来看你了。', -62, -28, 3.4, 5.1); say('我还带了菜，今天晚上吃！', f[0], -18, 5.3, 7.3);
   }, sound: ({ note, noise, meow }) => [[.1, () => note(76, 1, .2)], [.5, () => note(72, 1.4, .2)], [5.4, () => noise(.12, 3200, .05)], [6.7, () => noise(.18, 3200, .07)], [7.35, () => noise(.1, 400, .2)], [8.15, () => meow(.5, .24)], ...[[1.8, 55], [2.2, 58], [3.4, 60], [5.3, 64]].map(([t, m]) => [t, () => note(m)])] },

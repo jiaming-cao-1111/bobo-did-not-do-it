@@ -239,22 +239,25 @@ function owner(x, y, d, t, walk = 0, m = {}) {
   g.restore();
 }
 // 来做客的朋友：齐下巴黑短发、黑框眼镜、金项链、黑色长袖和喇叭裤，总是伸着手
-function friend(x, y, d, t, walk = 0, hug = false) {
+function friend(x, y, d, t, walk = 0, hug = false, up = false) {   // up：伸出两只手要抱猫；平时手垂着
   const HD = '#30333f', HD2 = '#454a59', J = '#272a35', J2 = '#3b3f4d', SK = '#f3cdb0', H = '#17151c', H2 = '#3d3946';
   const back = d === 'up' && !hug, side = !hug && (d === 'left' || d === 'right'), sx = d === 'left' ? -1 : 1, f = side ? 5 : 0, bob = Math.sin(t / 260) * 2;
   g.save(); g.translate(x, y + 20); g.scale(sx, 1); oval(4, 2, 34, 11, '#5a2b1a44');
   // 米白袜子和喇叭裤
   oval(-13 + walk, 0, 10, 5, '#f1ead9'); oval(13 - walk, 0, 10, 5, '#f1ead9');
   for (const s of [-1, 1]) { const w = walk * -s * .5; poly(J, [s * 1, -46], [s * 16, -46], [s * 14 + w, -22], [s * 23 + w, -3], [s * 4 + w, -3], [s * 5 + w, -22]); line(J2, 1.5, () => { g.moveTo(s * 10, -40); g.lineTo(s * 10 + w, -22); g.lineTo(s * 14 + w, -6); }); }
-  if (back) for (const s of [-1, 1]) { line(HD2, 9, () => { g.moveTo(s * 14, -78); g.lineTo(s * 31, -80 + bob * s); }); oval(s * 37, -80 + bob * s, 5, 5, SK); }
+  if (!up && !hug && !side) for (const s of [-1, 1]) { const w = walk * s * .5; line(HD2, 9, () => { g.moveTo(s * 15, -78); g.quadraticCurveTo(s * 22, -64, s * 20 + w, -49); }); oval(s * 20 + w, -43, 5, 5.5, SK); }
+  if (!up && side) { line(HD2, 9, () => { g.moveTo(-9, -78); g.quadraticCurveTo(-14, -64, -11 - walk, -50); }); oval(-11 - walk, -44, 5, 5.5, SK); }   // 另一侧的手，在身后
+  if (back && up) for (const s of [-1, 1]) { line(HD2, 9, () => { g.moveTo(s * 14, -78); g.lineTo(s * 31, -80 + bob * s); }); oval(s * 37, -80 + bob * s, 5, 5, SK); }
   // 上衣
   g.fillStyle = HD; g.beginPath(); g.moveTo(-17, -85); g.quadraticCurveTo(0, -90, 17, -85); g.lineTo(14, -62); g.lineTo(16, -45); g.lineTo(-16, -45); g.lineTo(-14, -62); g.closePath(); g.fill();
   box(-16, -49, 32, 5, 2, J2);
   if (!back) {
     box(f * .5 - 5, -92, 10, 9, 3, '#dfb397'); g.fillStyle = SK; g.beginPath(); g.moveTo(f * .5 - 9, -87); g.quadraticCurveTo(f * .5, -76, f * .5 + 9, -87); g.fill();
     line('#e0b34e', 1.5, () => { g.moveTo(f * .5 - 7, -86); g.quadraticCurveTo(f * .5, -76, f * .5 + 7, -86); }); oval(f * .5, -79, 1.8, 2.4, '#e0b34e');
-    if (!hug) { const k = side ? [[8, 34], [2, 36]] : [[-14, -32], [14, 32]]; k.forEach(([a, b], n) => { const q = -72 + (side ? n * 9 : 0) + bob * (n ? 1 : -1); line(HD2, 9, () => { g.moveTo(a, -78 + (side ? n * 7 : 0)); g.lineTo(b, q); }); oval(b + (b > 0 ? 6 : -6), q, 5.5, 5.5, SK); }); }
+    if (!hug && up) { const k = side ? [[8, 34], [2, 36]] : [[-14, -32], [14, 32]]; k.forEach(([a, b], n) => { const q = -72 + (side ? n * 9 : 0) + bob * (n ? 1 : -1); line(HD2, 9, () => { g.moveTo(a, -78 + (side ? n * 7 : 0)); g.lineTo(b, q); }); oval(b + (b > 0 ? 6 : -6), q, 5.5, 5.5, SK); }); }
   }
+  if (!up && !hug && side) { line(HD2, 9, () => { g.moveTo(5, -77); g.quadraticCurveTo(7, -63, 13 + walk, -51); }); oval(14 + walk, -45, 5, 5.5, SK); }
   // 齐下巴短发
   if (back) { oval(0, -108, 23, 21, H); box(-23, -109, 46, 24, 7, H); line(H2, 2.2, () => { for (const k of [-10, 0, 10]) { g.moveTo(k * .5, -125); g.quadraticCurveTo(k * 1.3, -110, k * 1.2, -89); } }); }
   else {
@@ -387,7 +390,7 @@ globalThis.Draw = {
     }
     s.own.forEach((o, i) => {
       const [x, y] = P(o.p), [u, w] = P(prev.own[i].p), X = lerp(u, x, b), Y = lerp(w, y, b);
-      add(Math.max(Y, b < 1 ? Math.max(w, y) : 0), 2, () => (o.pal ? friend : owner)(X, Y - (b < 1 ? Math.abs(Math.sin(b * 3.14)) * 4 : 0), o.d, v.still ? 1000 : now, b < 1 ? Math.sin(b * 6.28) * 3 : 0, o.pal ? s.caught && v.t > 560 : {}));
+      add(Math.max(Y, b < 1 ? Math.max(w, y) : 0), 2, () => (o.pal ? friend : owner)(X, Y - (b < 1 ? Math.abs(Math.sin(b * 3.14)) * 4 : 0), o.d, v.still ? 1000 : now, b < 1 ? Math.sin(b * 6.28) * 3 : 0, o.pal ? s.caught && v.t > 560 : {}, o.pal && Math.abs(s.cat % lv.w - o.p % lv.w) + Math.abs(Math.floor(s.cat / lv.w) - Math.floor(o.p / lv.w)) < 3));   // 猫到了跟前才伸手
       const lost = !o.pal && o.at < 0;
       if (lost && b >= 1) add(Y, 3, () => {      // 跟丢了：头顶一个问号
         const j = v.still ? 0 : Math.sin(now / 260) * 3; oval(X - 34, Y - 94 + j, 17, 17, '#2a2230'); oval(X - 34, Y - 94 + j, 14, 14, '#ffca3a');
