@@ -101,7 +101,7 @@ function walk(lv, s, ev) {
     if (grab(lv, s, o, ev)) continue;
     o.go = !o.go;
     if (o.go) continue;
-    const free = q => !lv.wall[q] && !lv.base[q] && q !== lv.goal && !fixed(lv, q) && !s.boxes.includes(q)
+    const free = q => !lv.wall[q] && !lv.base[q] && q !== lv.goal && !fixed(lv, q) && !(s.boxes.includes(q) && !lv.ghost?.(q))
       && !s.wet.includes(q) && !s.bots.some(b => b.p === q) && s.cat !== q;
     if (o.at === o.p) o.at = -1;
     if (o.at < 0) continue;

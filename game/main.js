@@ -13,9 +13,9 @@ const CHAPTERS = [
   ['初犯', 7, '第一次作案，手法生疏，但很可爱。'],
   ['惯犯', 6, '所有快递箱均已被列为从犯。'],
   ['主人回家', 6, 'CJM 开始怀疑人生，也开始怀疑猫。'],
-  ['同伙', 7, '机器人什么都没看见，也什么都没说。'],
-  ['不速之客', 7, '啵啵被吸秃了一小块，CMY 说下周还来。'],
-  ['铁证如山', 7],
+  ['同伙', 6, '机器人什么都没看见，也什么都没说。'],
+  ['不速之客', 8, '啵啵被吸秃了一小块，CMY 说下周还来。'],
+  ['铁证如山', 8],
 ];
 const NTH = c => ['第一章', '第二章', '第三章', '第四章', '第五章', '第六章'][c];
 const FIRST = CHAPTERS.map((_, c) => CHAPTERS.slice(0, c).reduce((a, q) => a + q[1], 0));   // 每章第一关的序号
@@ -73,6 +73,7 @@ const TALK = {
   lost: ['猫呢？？', '啵啵？你又在干嘛？', '太安静了，肯定有鬼。', '别以为我看不见你！'],
   palChase: ['嘿嘿啵啵嘿嘿……', '小咪，妈妈喜欢❤️', '让我闻闻你的小脚！', '就吸一口，就一口！', '肚皮借我埋一下脸！', '啵啵你好香啊嘿嘿！', '别跑呀，妈妈爱你❤️', '嘿嘿，今晚跟我回家！', '今天非抱到你不可！', '跑什么跑，就抱一下！', '今天这个猫我吸定了！'],
   palNear: ['闻到你了嘿嘿……', '小脚！我看到小脚了！', '手忍不住了嘿嘿！', '乖，让妈妈亲一口❤️', '来，让我抱抱❤️', '嘿嘿，跑不掉了吧？'],
+  palShut: ['啵啵好聪明，嘿嘿！', '放我出去！！', '啵啵，你故意的吧？', '谁放的纸箱！！', '小咪，给妈妈开开门❤️', '隔着纸箱也能闻到你嘿嘿！'],
   caught: ['嘿嘿啵啵嘿嘿❤️', '吸——————哈！', '妈妈的小咪！不还了！', '亲亲亲亲亲亲亲❤️', '是肚皮！是肚皮啊！！'],
   palSmash: ['碎得好！妈妈喜欢❤️', '嘿嘿，坏咪咪，更爱了！'],
   smash: ['啵！啵！', '那是我最喜欢的杯子！', '我听见了！！', '这个月第几个了？'],
@@ -108,6 +109,12 @@ const later = () => { nextTalk = hist.length + 5 + Math.floor(Math.random() * 4)
 function speak(kind) { const a = TALK[kind].filter(t => t !== lastTalk); queue = []; utter(a[Math.floor(Math.random() * a.length)]); later(); }
 function chat(kind) { const a = DUO[kind].filter(c => c !== lastDuo); lastDuo = a[Math.floor(Math.random() * a.length)]; queue = [...lastDuo]; talk = ''; talkEnd = 0; chatOn(); later(); }
 function chatOn() { const [pal, text] = queue.shift(); who = s.own.findIndex(o => !!o.pal === !!pal); utter(text, 2000); }
+// CMY 被纸箱关住：四面都走不了，而且至少有一面是纸箱
+function shut(st, i) {
+  const o = st.own[i]; if (!o?.pal) return false;
+  const near = Object.keys(Engine.DIRS).map(d => Engine.step(lv, o.p, d));
+  return near.some(p => st.boxes.includes(p)) && near.every(p => lv.wall[p] || lv.base[p] || p === lv.goal || lv.cuke.includes(p) || lv.tun.includes(p) || st.boxes.includes(p));
+}
 function ownerTalk(smashed) {
   if (!s.own.length) return;
   const pal = s.own.findIndex(o => o.pal), CJM = s.own.findIndex(o => !o.pal);
@@ -115,11 +122,12 @@ function ownerTalk(smashed) {
   if (s.caught) { if (duo) return chat('caught'); who = pal; return speak('caught'); }
   if (smashed && duo) return chat('smash');
   if (smashed) { who = CJM >= 0 ? CJM : pal; return speak(CJM >= 0 ? 'smash' : 'palSmash'); }
+  if (shut(s, pal) && !shut(hist[hist.length - 1].s, pal)) { who = pal; return speak('palShut'); }   // 刚被关住，马上喊
   if (hist.length < nextTalk || queue.length) return;
   if (duo && Math.random() < .5) return chat('chat');
   who = Math.floor(Math.random() * s.own.length);
   const o = s.own[who], near = Object.keys(Engine.DIRS).some(d => Engine.step(lv, o.p, d) === s.cat);
-  if (o.pal) return speak(near ? 'palNear' : 'palChase');
+  if (o.pal) return speak(near ? 'palNear' : shut(s, who) ? 'palShut' : 'palChase');
   speak(o.at < 0 ? 'lost' : near ? 'near' : 'chase');
 }
 // 写一段文字：每段是中文原文，或 [带 {0} 的原文, 填的内容…]。记下来，切换语言时重写一遍
@@ -207,6 +215,7 @@ function go(d) {
   if (s.own.some((o, i) => !o.pal && o.at >= 0 && hist[hist.length - 1].s.own[i].at < 0) && !has('smash')) say('被 CJM 发现了！绕到高柜后面，就能甩掉。');
   if (s.own.some((o, i) => !o.pal && o.at < 0 && hist[hist.length - 1].s.own[i].at >= 0) && !has('smash')) { say('甩掉了！CJM 找不到啵啵，愣在原地。'); tone(420, 640, .12, 'sine', .08, .1); }
   if (!s.caught && !Engine.won(lv, s) && Engine.reach(lv, s).includes(s.cat) && Engine.height(lv, s, s.cat) < 2) say('CMY 凑过来了！下一步不跑开，就要被抱走了。');
+  if (!s.caught && s.own.some((o, i) => shut(s, i) && !shut(hist[hist.length - 1].s, i))) say('CMY 被纸箱关在里面了，暂时出不来。');
   if (has('caught')) { save.caught = (save.caught || 0) + 1; setTimeout(meow, 200); say('啵啵被 CMY 抱住猛吸，跑不掉了！点「撤销」退一步，或者「重来」。'); }
   hud();
   if (Engine.won(lv, s)) win(); else { ownerTalk(has('smash')); check(); }
