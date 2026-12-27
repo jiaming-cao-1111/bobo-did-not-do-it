@@ -33,6 +33,8 @@ const specs=[
  // easy：教学关，死局越多扣分越多
  {n:'high',w:6,h:4,cups:2,box:0,bot:0,need:['smash','climb'],lo:12,hi:16,C:1,easy:1},
  {n:'own0',w:6,h:4,cups:1,box:0,bot:0,add:'P',own:1,need:['smash'],lo:13,hi:17,C:1,easy:1},
+ {n:'lose',w:5,h:4,cups:1,box:0,bot:0,add:'P',own:1,need:['smash','lost'],lo:8,hi:13,C:1,easy:1},
+ {n:'lose2',w:6,h:4,cups:1,box:0,bot:0,add:'P',own:1,need:['smash','lost'],lo:9,hi:14,C:1,easy:1},
  {n:'box0',w:5,h:4,cups:1,box:1,bot:0,need:['push','climb','smash'],lo:8,hi:12,C:1,easy:1},
  {n:'cukebot',w:6,h:4,cups:1,box:0,bot:1,add:'v',need:['startle','ride','smash'],lo:14,hi:20,C:1,easy:1},
  {n:'palbot',w:6,h:4,cups:1,box:0,bot:1,add:'F',pal:1,need:['smash','ride'],lo:14,hi:20,C:1,easy:1},
@@ -50,7 +52,7 @@ function rnd(sp){const g=Array.from({length:sp.h},()=>Array.from({length:sp.w},(
 function mut(g0,sp){const g=g0.map(r=>[...r]);for(let k=1+ri(3);k--;){const a=[ri(sp.h),ri(sp.w)],b=[ri(sp.h),ri(sp.w)];const A=g[a[0]][a[1]];
  if(R()<.5||!'.T#S'.includes(A)){g[a[0]][a[1]]=g[b[0]][b[1]];g[b[0]][b[1]]=A}else g[a[0]][a[1]]='..T#S'[ri(sp.C?5:4)]}return g}
 function score(g,sp){const m=wrap(g),{lv,s}=E.parse(m);const r=E.solve(lv,s,15000);if(!r.path)return{v:-99};
- let c=s,cnt={};for(const d of r.path){const x=E.move(lv,c,d);if(d=='wait')cnt.wait=(cnt.wait||0)+1;x.ev.forEach(e=>cnt[e.t]=(cnt[e.t]||0)+1);c=x.s}
+ let c=s,cnt={};for(const d of r.path){const x=E.move(lv,c,d);if(d=='wait')cnt.wait=(cnt.wait||0)+1;x.ev.forEach(e=>cnt[e.t]=(cnt[e.t]||0)+1);if(x.s.own.some((o,i)=>!o.pal&&o.at<0&&c.own[i].at>=0))cnt.lost=(cnt.lost||0)+1;c=x.s}
  const miss=sp.need.filter(n=>!cnt[n]).length,L=r.path.length;
  let v=-20*miss+Math.min(L,sp.hi)-(L>sp.hi?(L-sp.hi):0)-3*(cnt.wait||0)+2*Object.keys(cnt).length;
  const walls=g.flat().filter(c=>c=='#').length,sh=g.flat().filter(c=>'TS'.includes(c)).length;v-=walls*.5+sh*.35;

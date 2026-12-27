@@ -28,9 +28,11 @@ function parse(map) {
     const d = { r: 'right', l: 'left', u: 'up', d: 'down' }[c];
     if (d) s.bots.push({ p, d });
     const o = { 1: 'right', 2: 'left', 3: 'up', 4: 'down' }[c > 4 ? c - 4 : c];
-    if (o) s.own.push({ p, d: o, go: false, pal: c > 4 });
+    if (o) s.own.push({ p, d: o, go: false, pal: c > 4, at: -1 });
   }));
-  return { lv: { w, h, base, wall, cuke, tun, piano, goal, total: s.cups.length }, s };
+  const lv = { w, h, base, wall, cuke, tun, piano, goal, total: s.cups.length };
+  for (const o of s.own) if (spot(lv, o, s.cat)) o.at = s.cat;
+  return { lv, s };
 }
 
 const step = (lv, p, d) => p + DIRS[d][0] + DIRS[d][1] * lv.w;
@@ -47,6 +49,8 @@ function sight(lv, s) {
   for (const o of s.own) if (!o.pal) for (let p = step(lv, o.p, o.d); !lv.wall[p]; p = step(lv, p, o.d)) { r.push(p); if (lv.base[p] === 2) break; }
   return r;
 }
+// 主人发现啵啵：上下左右一条直线，中间没有墙和高柜挡着
+const spot = (lv, o, cat) => Object.keys(DIRS).some(d => { for (let p = step(lv, o.p, d); !lv.wall[p]; p = step(lv, p, d)) { if (p === cat) return true; if (lv.base[p] === 2) return false; } return false; });
 // 朋友伸手够得到的格子：上下左右，高柜除外
 const reach = (lv, s) => s.own.filter(o => o.pal).flatMap(o => Object.keys(DIRS).map(d => step(lv, o.p, d))).filter(p => !lv.wall[p] && lv.base[p] < 2);
 const ticks = s => s.own.length > 0 || s.bots.some(b => !b.jam);   // 有东西会自己动，等一下才有意义
@@ -73,7 +77,10 @@ function move(lv, s0, dir) {
     if (s.wet.includes(q)) { drop(s.wet, q); ev.push({ t: 'clean', p: q }); }
     if (s.yarn.includes(q)) { drop(s.yarn, q); b.jam = true; ev.push({ t: 'jam', p: q }); }
   });
-  for (const o of s.own) {                         // 主人跟着猫走：猫走两步，主人才靠近一格(go 表示下一步会动)，走不通就换个方向，再不行就原地盯着
+  // 猫走两步，人才走一格(go 表示下一步会动)。朋友总能闻到猫在哪；
+  // 主人看得见才追，看不见就走到最后看见猫的地方(at)，到了还没找到就停下来，at 变回 -1
+  for (const o of s.own) {
+    if (o.pal || spot(lv, o, s.cat)) o.at = s.cat;
     o.go = !o.go;
     if (o.go) continue;
     if (o.pal && !s.caught && height(lv, s, s.cat) < 2 && Object.keys(DIRS).some(d => step(lv, o.p, d) === s.cat)) {
@@ -81,13 +88,18 @@ function move(lv, s0, dir) {
     }
     const free = q => !lv.wall[q] && !lv.base[q] && q !== lv.goal && !fixed(lv, q) && !s.boxes.includes(q)
       && !s.yarn.includes(q) && !s.wet.includes(q) && !s.bots.some(b => b.p === q) && s.cat !== q;
-    const dx = s.cat % lv.w - o.p % lv.w, dy = Math.floor(s.cat / lv.w) - Math.floor(o.p / lv.w);
+    if (o.at === o.p) o.at = -1;
+    if (o.at < 0) continue;
+    const dx = o.at % lv.w - o.p % lv.w, dy = Math.floor(o.at / lv.w) - Math.floor(o.p / lv.w);
     const hor = dx > 0 ? 'right' : dx < 0 ? 'left' : '', ver = dy > 0 ? 'down' : dy < 0 ? 'up' : '';
     const [a, b] = Math.abs(dx) >= Math.abs(dy) ? [hor, ver] : [ver, hor];   // 先走离得远的方向
     o.d = a;
     if (step(lv, o.p, a) === s.cat) continue;                               // 已经到猫跟前，站着盯
     if (free(step(lv, o.p, a))) o.p = step(lv, o.p, a);
     else if (b && free(step(lv, o.p, b))) { o.d = b; o.p = step(lv, o.p, b); }
+    else if (o.at !== s.cat) o.at = -1;                                     // 过不去，放弃
+    if (o.at === o.p) o.at = -1;
+    if (!o.pal && spot(lv, o, s.cat)) o.at = s.cat;
   }
   return { s, ev };
 }
@@ -171,7 +183,7 @@ function catMove(lv, s, dir, ev) {
 const won = (lv, s) => !s.cups.length && s.cat === lv.goal;
 const num = (a, b) => a - b;
 const key = s => s.cat + '|' + [...s.cups].sort(num) + '|' + [...s.boxes].sort(num) + '|'
-  + [...s.wet].sort(num) + '|' + s.bots.map(b => b.p + (b.jam ? 'x' : b.d)) + '|' + [...s.yarn].sort(num) + '|' + s.own.map(o => o.p + o.d + o.go);
+  + [...s.wet].sort(num) + '|' + s.bots.map(b => b.p + (b.jam ? 'x' : b.d)) + '|' + [...s.yarn].sort(num) + '|' + s.own.map(o => o.p + o.d + o.go + (o.pal ? '' : o.at));
 
 // 广度优先搜索：返回最短解 {path, seen}；无解 path 为 null；超过上限 capped 为 true
 function solve(lv, s0, cap = 200000) {

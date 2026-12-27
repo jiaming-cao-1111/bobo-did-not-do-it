@@ -365,7 +365,15 @@ globalThis.Draw = {
     s.own.forEach((o, i) => {
       const [x, y] = P(o.p), [u, w] = P(prev.own[i].p), X = lerp(u, x, b), Y = lerp(w, y, b);
       add(Math.max(Y, b < 1 ? Math.max(w, y) : 0), 2, () => (o.pal ? friend : owner)(X, Y - (b < 1 ? Math.abs(Math.sin(b * 3.14)) * 4 : 0), o.d, v.still ? 1000 : now, b < 1 ? Math.sin(b * 6.28) * 3 : 0, s.caught && b >= .6));
-      if (o.go && b >= 1 && !s.caught) add(Y, 3, () => {          // 脚印：下一步 cjm 会动
+      const lost = !o.pal && o.at < 0;
+      if (lost && b >= 1) add(Y, 3, () => {      // 跟丢了：头顶一个问号
+        const j = v.still ? 0 : Math.sin(now / 260) * 3; oval(X - 34, Y - 94 + j, 17, 17, '#2a2230'); oval(X - 34, Y - 94 + j, 14, 14, '#ffca3a');
+        g.fillStyle = '#2a2230'; g.font = 'bold 24px "PingFang SC",sans-serif'; g.textAlign = 'center'; g.fillText('?', X - 34, Y - 85.5 + j);
+      });
+      if (!o.pal && o.at >= 0 && o.at !== s.cat && b >= 1) {   // 最后看见啵啵的地方
+        const [ax, ay] = P(o.at), ah = hb(s, o.at) * L; add(ay, 2, () => { g.globalAlpha = .75; g.setLineDash([9, 7]); g.strokeStyle = '#2a2230'; g.lineWidth = 3.5; g.beginPath(); g.ellipse(ax, ay - ah + 8, 27, 20, 0, 0, 7); g.stroke(); g.setLineDash([]); g.fillStyle = '#2a2230'; g.font = 'bold 28px "PingFang SC",sans-serif'; g.textAlign = 'center'; g.fillText('?', ax, ay - ah + 18); g.globalAlpha = 1; });
+      }
+      if (o.go && !lost && b >= 1 && !s.caught) add(Y, 3, () => {          // 脚印：下一步 cjm 会动
         oval(X - 36, Y - 92, 17, 17, '#fff'); oval(X - 36, Y - 92, 14, 14, '#e5432f');
         for (const [i, j] of [[-5, 3], [5, -3]]) { oval(X - 36 + i, Y - 94 + j, 3.2, 4.6, '#fff'); oval(X - 36 + i, Y - 87 + j, 2.4, 2.2, '#fff'); }
       });
