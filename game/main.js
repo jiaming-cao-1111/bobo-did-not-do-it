@@ -6,6 +6,10 @@ try { Object.assign(save, JSON.parse(localStorage.getItem('cat-pusher') || '{}')
 const store = () => { try { localStorage.setItem('cat-pusher', JSON.stringify(save)); } catch {} };
 
 let n = 0, lv, s, hist = [], view, t0 = 0, over = false, timer = 0;
+let dead = false, think = 0, stash = null;     // dead 已经走进死局；stash 按「重来」之前的那一局
+// 章节：每 6 关一章
+const CHAPTERS = ['初犯', '惯犯', '团伙作案', '顶风作案', '铁证如山'], PER = 6;
+const CLOSED = ['第一次作案，手法生疏，但很可爱。', 'cjm 开始怀疑人生，也开始怀疑猫。', '机器人、毛线球和隧道均已被列为从犯。', '啵啵在监控底下打了个哈欠。'];
 
 // ---------- 声音 ----------
 let ac;
@@ -82,10 +86,11 @@ const PAW = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}"><ellipse c
 const paws = k => [1, 2, 3].map(i => PAW(i <= k)).join('');
 function hud() {
   $('left').textContent = s.cups.length; $('steps').textContent = hist.length; $('best').textContent = LEVELS[n].best;
-  $('undo').disabled = !hist.length; $('reset').disabled = !hist.length;
+  $('undo').disabled = !hist.length && !stash; $('reset').disabled = !hist.length; $('undo').classList.toggle('nudge', dead || !!s.caught);
+  save.run = { n: LEVELS[n].id, moves: hist.map(h => h.d) }; store();
 }
 function list() {
-  $('levels').innerHTML = LEVELS.map((l, i) => `<button data-i="${i}" aria-current="${i === n}" aria-label="第 ${i + 1} 关 ${l.name}，${save.stars[l.id] || 0} 个爪印">${i + 1}<span class="paws">${paws(save.stars[l.id] || 0)}</span></button>`).join('');
+  $('levels').innerHTML = LEVELS.map((l, i) => (i % PER ? '' : `<h3>第${'一二三四五六七八九'[i / PER]}章 ${CHAPTERS[i / PER]}</h3>`) + `<button data-i="${i}" aria-current="${i === n}" aria-label="第 ${i + 1} 关 ${l.name}，${save.stars[l.id] || 0} 个爪印">${i + 1}<span class="paws">${paws(save.stars[l.id] || 0)}</span></button>`).join('');
 }
 const rest = (dir = 'down') => { view = { lv, prev: s, s, ev: [], mid: s.cat, dir, t: 9999 }; t0 = -1e6; };
 
@@ -96,10 +101,10 @@ function fit() {
   cv.style.aspectRatio = W + '/' + H; cv.width = Math.round(w * r); cv.height = Math.round(w * r * H / W);
 }
 function load(i) {
-  clearTimeout(timer);
+  clearTimeout(timer); clearTimeout(think); dead = false; stash = null;
   n = i; save.at = LEVELS[i].id; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; talk = ''; nextTalk = 2;
   $('win').hidden = true; $('name').textContent = `第 ${i + 1} 关：${LEVELS[i].name}`; $('note').textContent = LEVELS[i].note;
-  $('wait').hidden = !Engine.ticks(s); say(LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。');
+  $('wait').hidden = !Engine.ticks(s); say((i ? '' : matchMedia('(pointer: coarse)').matches ? '手指在房间里滑动，啵啵就会走。' : '用方向键移动啵啵。') + (LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。'));
   rest(); hud(); list(); fit();
 }
 function go(d) {
@@ -125,30 +130,51 @@ function go(d) {
   if (has('soak')) say('纸箱喝饱了，变成一块纸板路。');
   if (has('clean')) { say('机器人把水吸干了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }
   if (has('jam')) { say('机器人被毛线缠住，彻底罢工了。'); tone(180, 60, .5, 'sawtooth', .07, .25); }
-  if (has('caught')) { setTimeout(meow, 200); say('啵啵被 CMY 抱住猛吸，跑不掉了！点「撤销」退一步，或者「重来」。'); }
+  if (has('caught')) { save.caught = (save.caught || 0) + 1; setTimeout(meow, 200); say('啵啵被 CMY 抱住猛吸，跑不掉了！点「撤销」退一步，或者「重来」。'); }
   hud();
-  if (Engine.won(lv, s)) win(); else ownerTalk(has('smash'));
+  if (Engine.won(lv, s)) win(); else { ownerTalk(has('smash')); check(); }
 }
+// 停下来想的时候，悄悄检查这局还能不能过；走进死局就提醒一声，不让人白绕
+const stuck = q => { const r = Engine.solve(lv, q); return !r.path && !r.capped; };
+function check() {
+  clearTimeout(think); if (over || dead || s.caught) return;
+  think = setTimeout(() => { if (!over && stuck(s)) { dead = true; hud(); say('啵啵有种不祥的预感……这样好像过不了关了，撤销几步试试。'); } }, 1200);
+}
+// 要撤几步才有救：死局不会自己变活，所以可以二分
+function back() {
+  let a = 0, b = hist.length;                  // hist[a] 能过，hist[b] 不能
+  while (b - a > 1) { const m = (a + b) >> 1; if (hist[m].s.caught || stuck(hist[m].s)) b = m; else a = m; }
+  return hist.length - a;
+}
+function reset() { const old = hist.length ? { hist, s } : stash; load(n); stash = old; hud(); if (old) say('重新来过。按错了的话，点「撤销」能回到刚才那局。'); }
 function win() {
-  over = true; const k = hist.length, b = LEVELS[n].best, st = k <= b ? 3 : k <= b * 1.4 ? 2 : 1, last = n === LEVELS.length - 1;
+  over = true; clearTimeout(think); const k = hist.length, b = LEVELS[n].best, st = k <= b ? 3 : k <= b * 1.4 ? 2 : 1, last = n === LEVELS.length - 1;
   save.stars[LEVELS[n].id] = Math.max(save.stars[LEVELS[n].id] || 0, st); store(); list();
   $('wt').textContent = last ? '监控全拍到了，但啵啵很可爱' : '啵啵装睡成功！'; $('wp').innerHTML = paws(st);
   $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + (st === 3 ? '一步都没浪费。' : `最少只要 ${b} 步。`) + ENDS[n % ENDS.length];
-  $('next').textContent = last ? '回到第一关' : '下一关';
+  if (last) {                                   // 结案报告
+    const done = LEVELS.filter(l => save.stars[l.id]), sum = f => done.reduce((a, l) => a + f(l), 0), rest = LEVELS.length - done.length;
+    $('wm').textContent = `结案报告：啵啵涉嫌摔碎 ${sum(l => Engine.parse(l.map).lv.total)} 只杯子，留下 ${sum(l => save.stars[l.id])} / ${LEVELS.length * 3} 个爪印，被 CMY 抱走猛吸 ${save.caught || 0} 次。` + (rest ? `还有 ${rest} 起案件没有侦破。` : '全部案件告破。') + '最终结论：不是啵啵干的。';
+  } else if (n % PER === PER - 1) { $('wt').textContent = `「${CHAPTERS[(n - n % PER) / PER]}」结案！`; $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + CLOSED[(n - n % PER) / PER]; }
+  save.run = null; store();
+  $('next').textContent = last ? '回到第一关' : n % PER === PER - 1 ? '下一章' : '下一关';
   view.happy = true; timer = setTimeout(() => { meow(); $('win').hidden = false; $('next').focus({ preventScroll: true }); }, 650);
 }
-function undo() { if (!hist.length || (over && $('win').hidden)) return; talk = ''; nextTalk = Math.min(nextTalk, hist.length + 4); clearTimeout(timer); over = false; $('win').hidden = true; const h = hist.pop(); s = h.s; rest(h.d === 'wait' ? 'down' : h.d); hud(); say('刚才什么都没发生。'); }
+function undo() {
+  if (!hist.length && stash) { ({ hist, s } = stash); stash = null; rest(); hud(); say('回到刚才那局了。'); check(); return; }
+  if (!hist.length || (over && $('win').hidden)) return; talk = ''; nextTalk = Math.min(nextTalk, hist.length + 4); clearTimeout(timer); over = false; dead = false; $('win').hidden = true; const h = hist.pop(); s = h.s; rest(h.d === 'wait' ? 'down' : h.d); hud(); say('刚才什么都没发生。'); check();
+}
 function hint() {
   if (over) return;
-  if (s.caught) { say(NO.caught); return; }
+  if (s.caught) { say(`挣扎也没用，已经被抱住了。撤销 ${back()} 步还有救。`); return; }
   const r = Engine.solve(lv, s);
-  if (!r.path) { say(r.capped ? '这个局面太复杂，先走几步再问我。' : '这样已经走不通了，撤销几步或者重来吧。'); return; }
+  if (!r.path) { say(r.capped ? '这个局面太复杂，先走几步再问我。' : `这样已经走不通了，撤销 ${back()} 步就还有救。`); return; }
   const d = r.path[0]; rest(view.dir); view.hint = d;
   say(`${{ up: '往上', down: '往下', left: '往左', right: '往右', wait: '原地等一下' }[d]}。照最短路线，还剩 ${r.path.length} 步。`);
 }
 
 const next = () => load((n + 1) % LEVELS.length);
-for (const [id, f] of Object.entries({ undo, reset: () => load(n), wait: () => go('wait'), hint, again: () => load(n), next })) $(id).addEventListener('click', () => { wake(); f(); });
+for (const [id, f] of Object.entries({ undo, reset, wait: () => go('wait'), hint, again: () => load(n), next })) $(id).addEventListener('click', () => { wake(); f(); });
 $('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { wake(); load(+b.dataset.i); } });
 const mute = () => { $('mute').textContent = save.mute ? '声音：关' : '声音：开'; $('mute').setAttribute('aria-pressed', save.mute); };
 $('mute').addEventListener('click', () => { save.mute = !save.mute; store(); mute(); wake(); meow(); });
@@ -159,19 +185,25 @@ addEventListener('keydown', e => {
   if (d) { e.preventDefault(); wake(); go(d); }
   else if (e.code === 'Space' && !b) { e.preventDefault(); wake(); go('wait'); }
   else if (e.code === 'KeyZ') undo();
-  else if (e.code === 'KeyR' && !e.repeat) load(n);
+  else if (e.code === 'KeyR' && !e.repeat) (over ? load(n) : reset());
 });
 let down;
-cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); wake(); });
+cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, 26]; cv.setPointerCapture(e.pointerId); wake(); });
 cv.addEventListener('pointercancel', () => { down = null; });
+const lean = (x, y) => Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
+cv.addEventListener('pointermove', e => {     // 滑到就走，不松手接着滑可以连着走
+  if (!down) return; const x = e.clientX - down[0], y = e.clientY - down[1];
+  if (Math.hypot(x, y) >= down[2]) { down = [e.clientX, e.clientY, 46, true]; go(lean(x, y)); }
+});
 cv.addEventListener('pointerup', e => {
-  if (!down) return; let x = e.clientX - down[0], y = e.clientY - down[1]; down = null;
+  if (!down) return; const slid = down[3]; let x = e.clientX - down[0], y = e.clientY - down[1]; down = null;
+  if (slid) return;
   if (Math.hypot(x, y) < 18) {               // 点一下：朝点的方向走一步
     const r = cv.getBoundingClientRect(), k = Draw.size(lv)[0] / r.width, [cx, cy] = Draw.pos(lv, s.cat);
     x = (e.clientX - r.left) * k - cx; y = (e.clientY - r.top) * k - (cy - Engine.height(lv, s, s.cat) * 30 - 10);
     if (Math.hypot(x, y) < 34) { if (Engine.ticks(s)) go('wait'); else meow(); return; }
   }
-  go(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'));
+  go(lean(x, y));
 });
 const ro = new ResizeObserver(fit);
 function loop(now) {
@@ -182,10 +214,11 @@ function loop(now) {
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ n: LEVELS[n].id, moves: hist.map(h => h.d) }));
 const start = d => {
+  d ||= save.run;
   Draw.portrait($('me')); Draw.portrait($('duo'), true);
   mute(); load(Math.max(0, LEVELS.findIndex(l => l.id === (d?.n ?? save.at))));
   for (const m of d?.moves || []) { const r = Engine.move(lv, s, m); if (r.no) break; hist.push({ s, d: m }); s = r.s; }
-  rest(); hud(); if (Engine.won(lv, s)) win();
+  rest(); hud(); if (hist.length) say('接着刚才那局。不想继续的话，点「重来」。'); if (Engine.won(lv, s)) win(); else check();
   ro.observe($('play')); addEventListener('resize', fit); requestAnimationFrame(loop);
 };
 hot?.ready ? hot.ready(start) : start(hot?.data);
