@@ -29,8 +29,8 @@ function stage(ctx, W, H, T, calm, title, play, z = Math.min(W / 470, H / 264), 
   // 章名和圆形转场
   const r = calm ? (t > 0 ? 9 : 0) : ease(cl((T - CARD + .25) / .6)) * 1.2, R = Math.hypot(W, H) / 2;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  if (r < 1.2) {
-    g.fillStyle = '#ffca3a'; g.beginPath(); g.rect(0, 0, W, H); g.arc(W / 2, H / 2, r * R, 0, 7, true); g.fill('evenodd');
+  if (title && r < 1.2) {
+    g.fillStyle = '#ffca3a'; g.beginPath(); g.rect(0, 0, W, H); g.moveTo(W / 2 + r * R, H / 2); g.arc(W / 2, H / 2, r * R, 0, 7); g.fill('evenodd');
     if (T < CARD - .1) { const u = Math.min(W / 420, H / 236), p = calm ? 1 : ease(cl(T / .35)); g.translate(W / 2, H / 2); g.scale(u, u); g.globalAlpha = p; text(title[0], 0, -34, 24, '#6b4a12'); text(title[1], 0, 34 + (1 - p) * 14, 62, '#2a2230'); g.globalAlpha = 1; }
   }
 }
@@ -131,6 +131,54 @@ const S = {
   }, sound: ({ note, noise }) => [[4.7, () => noise(.15, 600, .12)], [4.95, () => noise(.12, 900, .12)], [5.9, () => noise(.06, 300, .15)], ...[[.2, 72], [.6, 74], [1, 76], [6.3, 57], [6.8, 60], [7.3, 64], [7.8, 69]].map(([t, m]) => [t, () => note(m)])] },
 };
 // titles：[['第一章', '初犯'], …]，由 main.js 的章节表给出
+// 结局的前半段：CJM 问啵啵为什么总摔杯子，想起监控，在手机上翻到第一晚，点开以后接上回忆（story.js 的 end）
+const PRE = 22, SKIP = 1, ROWS = ['今天 18:40', '今天 15:12', '今天 09:26', '昨天 21:03', '上周六', '上周三', '上个月'], LAST_ROW = '第一晚 23:00';
+const ask = ({ g, cat, owner, arm, puddle, poly, box, seg, on, say, walk, now, t, lerp }) => {
+  const a = walk(.5, 2, 340, 120), b = walk(4.2, 5.4, 0, -178), x = a[0] + b[0], hop = a[2] + b[2], Y = FLOOR - 12 - hop, phone = seg(13.6, 14.2);
+  const peek = seg(8.5, 8.8) * (1 - seg(9.7, 9.9));                                                     // 睁眼偷看一下，又闭上
+  g.save(); g.translate(40, 108); g.scale(1.25, .5); puddle(0, 0, .62); g.restore(); for (const [u, v, r, k] of [[2, 100, .3, 1], [80, 96, 2, 1.1], [14, 118, 4, .8], [68, 118, 1, 1]]) { g.save(); g.translate(u, v); g.rotate(r); g.scale(k, k); poly('#d9d2c8', [-7, 7], [8, 5], [1, -6]); poly('#fff', [-7, 5], [7, 3], [0, -8]); g.restore(); }
+  cat(...SOFA, 'down', now, 0, peek < .1, { x: 4, y: -2, wide: peek * 1.2 });
+  owner(x, Y, t < 5.4 ? 'left' : phone > 0 ? 'down' : t < 11 ? 'left' : 'down', now, a[1] + b[1], phone > 0 ? { reach: true, y: 1.4, x: .8, mouth: t < 13.6 ? '' : 'smile' } : { brow: on(1.9, 5.6) ? 3 : on(5.6, 11) ? 1.5 : 0, mouth: on(1.9, 4) ? 'o' : '', lid: on(4, 5.6) || on(11.1, 13.2) ? .3 : 0, x: t < 5.6 ? 0 : -1, y: .6 });
+  if (phone > 0) { const hx = lerp(x + 26, x + 30, phone), hy = lerp(Y - 20, Y - 50, phone); g.save(); g.translate(hx + 2, hy - 12); g.rotate(.12); box(-9, -16, 18, 32, 4, '#26222d'); box(-7, -13, 14, 26, 2, '#9fd0ff'); g.restore(); arm(x + 12, Y - 68, hx, hy); }
+  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(246,212,186)'; g.fillRect(-700, -800, 1400, 1700); g.restore();   // 傍晚
+  say('最后一只也碎了……', x, -26, 2.1, 4); say('啵啵，为什么你一直要摔我的杯子啊？', x, -26, 5.6, 8.3);
+  say('呼……呼……', SOFA[0] + 6, -22, 9.9, 11.1); say('算了，问你你也不说。', x, -26, 11.2, 13.2); say('对了，我不是装了监控吗？', x, -26, 13.7, 15.5);
+};
+let thumb;                                       // 第一晚录像的封面：就是回忆的第一个画面
+function prologue(ctx, W, H, T, calm, first) {
+  const g = ctx, { box, ease, cl, lerp, cat, cup, oval } = Draw.kit(ctx), seg = (a, b) => ease(cl((T - a) / (b - a))), u = Math.min(W / 420, H / 236);
+  stage(ctx, W, H, T + CARD, calm, null, ask);
+  const dark = 1 - seg(0, .9); if (dark) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(11,10,18,${dark})`; g.fillRect(0, 0, W, H); }
+  const up = seg(15.6, 16.3); if (!up) return;
+  const text = (s, x, y, size, c, al = 'left') => { g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; g.textAlign = al; g.fillStyle = c; g.fillText(s, x, y); };
+  if (!thumb || thumb.width !== W || thumb.height !== H) { thumb = document.createElement('canvas'); thumb.width = W; thumb.height = H; first(thumb.getContext('2d'), W, H, calm); Draw.kit(ctx); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(20,16,28,${up * .62})`; g.fillRect(0, 0, W, H);
+  // 手机从下面举上来，录像一条条往回翻
+  const oy = (1 - up) * 260, th = 44, tw = th * W / H, RH = 56, n = ROWS.length, y0 = -58, off = seg(16.6, 19.2) * (n * RH - 62), ty = y0 + n * RH - off, tx = -112;
+  g.translate(W / 2, H / 2 + oy * u); g.scale(u, u);
+  box(-134, -112, 268, 400, 24, '#26222d'); box(-126, -104, 252, 390, 17, '#f7f4ee'); text('监控录像', 0, -78, 18, '#2a2230', 'center');
+  g.save(); g.beginPath(); g.rect(-126, -68, 252, 360); g.clip();
+  for (let i = 0; i <= n; i++) {
+    const y = y0 + i * RH - off; if (y < -130 || y > 130) continue; const old = i === n;
+    if (old) { const hot = seg(19.3, 19.7); if (hot) { g.globalAlpha = hot; box(-120, y - 6, 240, RH, 10, '#ffe08a'); g.globalAlpha = 1; } }
+    if (old) g.drawImage(thumb, tx, y, tw, th);
+    else { g.save(); g.beginPath(); g.rect(tx, y, tw, th); g.clip(); g.fillStyle = '#c3bab0'; g.fillRect(tx, y, tw, th); g.fillStyle = '#b98f70'; g.fillRect(tx, y + 30, tw, 14); const k = i * 5 % 3; g.translate(tx + tw * (.3 + k * .06), y + 31); g.scale(.36, .36); cat(0, 0, 'down', 1000, 0, false, { x: 4 }); g.translate(58 + k * 6, k === 1 ? 14 : 0); if (k === 1) g.rotate(1.5); cup(0, 0); g.restore(); }
+    text(old ? '书桌' : '客厅', tx + tw + 12, y + 18, 16, '#2a2230'); text(old ? LAST_ROW : ROWS[i], tx + tw + 12, y + 38, 14, '#7a6f66');
+  }
+  g.restore();
+  const tap = cl((T - 20.5) / .5); if (tap > 0 && tap < 1) { g.globalAlpha = 1 - tap; oval(tx + tw / 2, ty + th / 2, 8 + tap * 22, 8 + tap * 22, '#ffffffcc'); g.globalAlpha = 1; }
+  const q = seg(21, 21.9); if (q) { g.setTransform(1, 0, 0, 1, 0, 0); const X = W / 2 + tx * u, Y = H / 2 + ty * u; g.drawImage(thumb, lerp(X, 0, q), lerp(Y, 0, q), lerp(tw * u, W, q), lerp(th * u, H, q)); }   // 点开，铺满画面
+}
+{
+  const R = Story.reels.end, d = PRE - SKIP, { draw, sound } = R;
+  Story.reels.end = {
+    ...R, end: R.end + d, marks: [2, 5.6, 8.5, 11.2, 13.7, 16.4, 19.3, PRE, ...R.marks.filter(m => m > SKIP).map(m => m + d)],
+    caps: [[16.5, 19.1, 'CJM 一段一段往回翻。'], [19.3, 21.6, '最早的一段，是书桌上的摄像头拍的。'], ...R.caps.map(([a, b, s]) => [Math.max(a + d, PRE), b + d, s])],
+    draw: (c, W, H, T, calm) => T < PRE ? prologue(c, W, H, T, calm, (x, w, h) => draw(x, w, h, SKIP, calm)) : draw(c, W, H, T - d, calm),
+    sound: k => [[4, () => k.noise(.5, 500, .05)], [8.6, () => k.note(79, .5, .06)], [20.5, () => k.noise(.04, 2500, .15)], ...[16.7, 17.1, 17.5, 17.9, 18.3, 18.8].map(t => [t, () => k.noise(.02, 3000, .07)]),
+      ...[[.6, 64], [1.4, 62], [2.2, 57], [5.7, 60], [6.6, 64], [7.5, 62], [11.3, 57], [12.2, 60], [13.8, 67], [14.3, 72], [19.4, 60], [20, 64], [20.6, 69]].map(([t, m]) => [t, () => k.note(m, 2)]), ...sound(k).map(([t, f]) => [t + d, f])],
+  };
+}
 Story.addIntros = titles => titles.forEach((title, i) => {
   const s = S[i + 1]; if (!s) return;
   Story.reels[i + 1] = { name: title.join(' '), end: s.len + CARD, marks: [CARD + .4, ...s.marks.map(m => m + CARD)], caps: [], pic: s.pic + CARD,

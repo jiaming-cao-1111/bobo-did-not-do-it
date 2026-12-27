@@ -200,10 +200,10 @@ function win() {
     const done = LEVELS.filter(l => save.stars[l.id]), sum = f => done.reduce((a, l) => a + f(l), 0), rest = LEVELS.length - done.length;
     $('wm').textContent = `结案报告：啵啵涉嫌摔碎 ${sum(l => Engine.parse(l.map).lv.total)} 只杯子，留下 ${sum(l => save.stars[l.id])} / ${LEVELS.length * 3} 个爪印，被 CMY 抱走猛吸 ${save.caught || 0} 次。` + (rest ? `还有 ${rest} 起案件没有侦破。` : '全部案件告破。') + '最终结论：不是啵啵干的。'; $('wt').textContent = '本案撤销'; $('next').textContent = '回到选关';
   } : null;
-  if (last) { $('wt').textContent = '最后一只杯子也碎了'; $('wm').textContent = '啵啵又回到了沙发上。这一次，CJM 没有生气，点开了监控录像。'; }
+  if (last) { $('wt').textContent = '最后一只杯子也碎了'; $('wm').textContent = '啵啵跑回沙发，闭上眼睛装睡。CJM 的脚步声越来越近了……'; }
   else if (FIRST.includes(n + 1)) { $('wt').textContent = `「${CHAPTERS[chap(n)][0]}」结案！`; $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + CHAPTERS[chap(n)][2]; }
   save.run = null; store();
-  $('next').textContent = last ? '看监控' : !FIRST.includes(n + 1) ? '下一关' : '下一章';
+  $('next').textContent = last ? '接着看' : !FIRST.includes(n + 1) ? '下一关' : '下一章';
   view.happy = true; timer = setTimeout(() => { meow(); $('win').hidden = false; $('next').focus({ preventScroll: true }); }, 650);
 }
 function undo() {
