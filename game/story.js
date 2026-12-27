@@ -1,6 +1,6 @@
-// 过场动画：画面只由时间 T（秒）决定，所以能跳、能停、能逐帧检查。
+// 结局动画：通关后 cjm 点开监控，才知道啵啵为什么推杯子。画面只由时间 T（秒）决定，所以能跳、能停、能逐帧检查。
 {
-const END = 34.5;
+const END = 51.5;
 // 镜头：[开始时间, 起始取景, 结束取景]，取景是 [中心x, 中心y, 宽, 高]；桌面后沿是 y = 0
 const SHOTS = [
   [0, [20, -20, 660, 370], [15, -25, 560, 315]],         // 深夜，还在加班
@@ -11,9 +11,12 @@ const SHOTS = [
   [21.8, [100, -10, 250, 141], [100, -10, 250, 141]],    // 黑屏，哐当
   [23, [25, -30, 330, 186], [30, -30, 300, 169]],        // 终于回头了
   [27.4, [84, -44, 230, 129], [84, -46, 210, 118]],      // 啵啵学会了一件事
-  [31, [84, -46, 210, 118], [84, -46, 210, 118]],        // 片名
+  [31, [900, -14, 380, 214], [900, -16, 340, 191]],      // 推完就回沙发，等 cjm
+  [37, [896, -30, 250, 141], [896, -32, 230, 129]],      // 终于坐下来陪它
+  [42.4, [925, -30, 340, 191], [925, -30, 330, 186]],    // CMY：杯子呢？
+  [47.6, [900, -30, 340, 191], [900, -30, 340, 191]],    // 片名
 ];
-const CAPS = [[.6, 4.4, '夜里十一点，cjm 还在加班。'], [9.2, 13.3, '啵啵等了很久。'], [24.8, 27.2, '这是今晚，cjm 第一次看它。'], [27.8, 30.8, '啵啵学会了一件事。']];
+const CAPS = [[.6, 4.4, '第一只杯子碎掉的那天晚上，cjm 在加班。'], [9.2, 13.3, '啵啵等了很久。'], [24.8, 27.2, '这是今晚，cjm 第一次看它。'], [27.8, 30.8, '啵啵学会了一件事。'], [31.4, 33.8, '后来每次推完，它都跑回沙发。'], [34, 36.9, '不是躲起来，是在等 cjm。'], [39.8, 42.2, '那天以后，cjm 都早早关上电脑。']];
 const cat0 = 84;                                 // 啵啵在桌上的位置
 
 function draw(ctx, W, H, T, calm) {
@@ -25,16 +28,46 @@ function draw(ctx, W, H, T, calm) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0a12'; g.fillRect(0, 0, W, H);
   const text = (s, x, y, size, c, a = 'center') => { g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; g.textAlign = a; g.fillStyle = c; g.fillText(s, x, y); };
 
+  const say = (s, X, Y, a, b, size = 21) => {
+    if (!on(a, b)) return; const p = calm ? 1 : Math.min(1, (T - a) / .16); g.save(); g.translate(X, Y); g.scale(.7 + .3 * p, .7 + .3 * p);
+    g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const w = g.measureText(s).width + 24, h = size + 17; box(-w / 2, -h - 9, w, h, 13, '#fff'); poly('#fff', [-7, -11], [7, -11], [0, 1]); text(s, 0, -19, size, '#2a2230'); g.restore();
+  };
+  // ---- 沙发场景：中心在 x = 900 ----
+  const sofa = () => {
+    g.fillStyle = '#c3bab0'; g.fillRect(200, -800, 1400, 870); g.fillStyle = '#f7f4ee'; g.fillRect(200, 62, 1400, 9);
+    g.fillStyle = '#bb9878'; g.fillRect(200, 71, 1400, 800); g.fillStyle = '#a88464'; for (let n = 0; n < 16; n++) g.fillRect(200, 71 + n * 26 + n * n, 1400, 2);
+    box(846, -168, 108, 76, 3, '#26222d'); box(852, -162, 96, 64, 1, '#ffca3a'); g.save(); g.translate(900, -112); g.scale(.62, .62); cat(0, 0, 'down', 1000, 0, false, {}); g.restore();
+    guitar(748, 84); torch(1062, 88); oval(900, 108, 190, 26, '#e5d8c5');
+    const come = ease(cl((T - 34.6) / 2)), sit = T >= 37, pal = seg(42.7, 44), tt = calm ? 1000 : ms;
+    oval(900, 84, 128, 15, '#5a2b1a33');
+    box(790, -46, 220, 96, 18, '#5d6068'); box(797, -41, 206, 14, 7, '#747880'); g.fillStyle = '#555861'; g.fillRect(899, -28, 2, 40);
+    if (sit) owner(868, 58, 'right', tt, 0, { mouth: 'smile', x: T > 44 && T < 47.6 ? 1.6 : .5, y: T > 44 ? -.4 : .6, reach: true });
+    // 坐垫和扶手挡住下半身，毯子盖在腿上
+    box(808, 12, 184, 30, 8, '#868b95'); box(808, 36, 184, 40, 6, '#6b6f78'); g.fillStyle = '#5d6068'; g.fillRect(899, 14, 2, 60);
+    if (sit) { poly('#b8733a', [838, 8], [900, 8], [906, 64], [832, 64]); poly('#efe3cf', [833, 54], [905, 54], [905.6, 60], [832.6, 60]); }
+    for (const X of [784, 988]) { box(X, -14, 28, 92, 11, '#6b6f78'); box(X + 3, -12, 22, 9, 5, '#858a93'); }
+    // 啵啵：先装睡，听见脚步睁开眼
+    const cx = 926, wait = T < 37, peek = seg(34.8, 35.2), happy = on(38.6, 42.4) || (T > 45 && T < 46.2);
+    oval(cx + 3, 33, 24, 7, '#2a100844');
+    cat(cx, 22, 'down', tt, 0, happy || (wait && T < 34.8), wait ? { x: -4, lid: .45 * (1 - peek), wide: peek } : { x: T > 46.2 ? 0 : T > 42.8 ? 4 : -3.5, wide: 1.5 });
+    if (sit) { const s = calm || T > 42.4 ? 0 : Math.sin(ms / 230) * 4, hx = cx - 5 + s, hy = -34; line('#1f1b25', 13, () => { g.moveTo(882, -12); g.quadraticCurveTo(900, -22, hx - 13, hy + 3); }); line('#37313f', 5, () => { g.moveTo(hx - 13, hy - 2); g.lineTo(hx - 13, hy + 8); }); oval(hx - 2, hy, 11, 6.5, '#f3d0b5'); }
+    if (T >= 34.6 && !sit) owner(lerp(690, 770, come), 88 - Math.abs(Math.sin(come * 12)) * 3, 'right', tt, come < 1 ? Math.sin(come * 24) * 3 : 0, { mouth: 'smile' });
+    if (pal && T < 47.6) friend(lerp(1130, 1046, pal), 88 - (pal < 1 ? Math.abs(Math.sin(pal * 12)) * 3 : 0), 'left', tt, pal < 1 ? Math.sin(pal * 24) * 3 : 0);
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = wait ? 'rgb(196,178,196)' : 'rgb(242,216,192)'; g.fillRect(200, -800, 1400, 1700); g.globalCompositeOperation = 'screen'; const l = g.createRadialGradient(1062, 0, 0, 1062, 0, 130); l.addColorStop(0, 'rgba(255,186,100,.4)'); l.addColorStop(1, '#0000'); g.fillStyle = l; g.fillRect(900, -160, 330, 330); g.restore();
+    if (T > 39 && T < 42.4) for (let n = 0; n < 3; n++) { const q = calm ? .4 : (T / 2 + n / 3) % 1; g.globalAlpha = 1 - q; heart(cx - 14 + n * 15, -62 - q * 26, 5 + n % 2 * 2, '#e5432f'); } g.globalAlpha = 1;
+    say('原来你是在等我啊。', 868, -66, 37.4, 39.7, 15); say('咦，杯子怎么全没了？', 992, -62, 43.6, 45.2, 15); say('不是啵啵干的。', 866, -66, 45.6, 47.5, 19);
+  };
   if (i === 5) {                                 // 黑屏：只给声音和一个词
     const a = cl((T - 22.1) / .08); if (T < 22.1) return;
     g.translate(W / 2, H / 2); if (!calm) g.translate(Math.sin(ms / 14) * 10 * (1 - cl((T - 22.1) / .4)), 0); g.scale(1 + .25 * (1 - a), 1 + .25 * (1 - a)); g.rotate(-.05);
     text('哐当！', 0, W * .05, W * .16, '#fff6e0'); return;
   }
-  if (i === 8) {                                 // 片名
-    const a = seg(31.2, 32); g.globalAlpha = a; g.fillStyle = '#ffca3a'; g.fillRect(0, 0, W, H); const u = Math.min(W / 420, H / 236);
-    g.translate(W / 2, H / 2); g.scale(u, u); text('不是啵啵干的', 0, 62, 54, '#2a2230'); g.scale(1.25, 1.25); cat(0, -12, 'down', 1000, 0, T > 32.4, {}); g.globalAlpha = 1; return;
+  if (i === 11) {                                 // 片名
+    const a = seg(47.8, 48.6); g.globalAlpha = a; g.fillStyle = '#ffca3a'; g.fillRect(0, 0, W, H); const u = Math.min(W / 420, H / 236);
+    g.translate(W / 2, H / 2); g.scale(u, u); text('不是啵啵干的', 0, 62, 54, '#2a2230'); g.scale(1.25, 1.25); cat(0, -12, 'down', 1000, 0, T > 49, {}); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = seg(49.2, 50); text('我们和啵啵的作品', W / 2, H / 2 + 92 * u, 15 * u, '#2a2230'); g.globalAlpha = 1; return;
   }
   g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-cx, -cy);
+  if (i >= 8) sofa(); else {
 
   // ---- 房间 ----
   g.fillStyle = '#c3bab0'; g.fillRect(-700, -800, 1400, 880);
@@ -101,17 +134,17 @@ function draw(ctx, W, H, T, calm) {
   // 眼睛在暗处也要亮：只把眼睛那两块重画一遍
   g.save(); g.beginPath(); for (const e of [-12, 12]) g.ellipse(x + (d === 'left' ? -1 : 1) * ((d === 'down' ? 0 : 5) + e), y + 16 - 47 * (1 - sq), 9.5, 9.5, 0, 0, 7); g.clip(); g.globalAlpha = .75 * (1 - warm); cat(x, y, d, calm ? 1000 : ms, sq, happy, m); g.restore();
 
-  // ---- 气泡 ----
-  const say = (s, X, Y, a, b, size = 21) => {
-    if (!on(a, b)) return; const p = calm ? 1 : Math.min(1, (T - a) / .16); g.save(); g.translate(X, Y); g.scale(.7 + .3 * p, .7 + .3 * p);
-    g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const w = g.measureText(s).width + 24, h = size + 17; box(-w / 2, -h - 9, w, h, 13, '#fff'); poly('#fff', [-7, -11], [7, -11], [0, 1]); text(s, 0, -19, size, '#2a2230'); g.restore();
-  };
   say('喵。', 84, -80, 5.2, 6.7); say('乖，马上就好。', -34, -82, 7, 8.9); say('喵——', -30, -70, 10, 11.3); say('等一下哦。', -34, -82, 11.6, 13.4); say('啵啵！！', -30, -82, 23.3, 24.8, 26);
   if (T >= 28.6) {                               // 它想明白了：杯子 → 爱心
     const p = seg(28.6, 29), X = 144, Y = -78; g.globalAlpha = p; for (const [a, b, r] of [[116, -52, 3], [122, -60, 4.5]]) oval(a, b, r, r, '#fff'); box(X - 36, Y - 20, 80, 40, 20, '#fff');
     g.save(); g.translate(X - 15, Y + 1); g.scale(.5, .5); cup(0, 8); g.restore(); if (T > 29.3) { text('=', X + 5, Y + 6, 17, '#2a2230'); heart(X + 25, Y - 1, 9 + (calm ? 0 : Math.sin(ms / 180)), '#e5432f'); } g.globalAlpha = 1;
   }
-  const dark = Math.max(1 - seg(0, 1), seg(30.6, 31)); if (dark) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(11,10,18,${dark})`; g.fillRect(0, 0, W, H); }
+  }
+  if (i === 0) {                                 // 监控画面：扫描线、时间、红点
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#00000026'; for (let q = 0; q < H; q += 6) g.fillRect(0, q, W, 2); const u = Math.max(W / 60, 11);
+    g.font = `bold ${u}px ui-monospace,Menlo,monospace`; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('CAM 01  23:00:' + String(Math.floor(T) + 12).padStart(2, '0'), u * 2.6, u * 2.2); if (calm || T % 1 < .6) oval(u * 1.6, u * 1.85, u * .45, u * .45, '#ff4d3a');
+  }
+  const dark = Math.max(1 - seg(0, 1), seg(30.6, 31) * (1 - seg(31, 31.6))); if (dark) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(11,10,18,${dark})`; g.fillRect(0, 0, W, H); }
 }
 
 // ---- 声音：键盘声一直响，杯子碎了才停 ----
@@ -124,8 +157,8 @@ function sound(ac) {
   for (let t = .4, i = 0; t < 21.6; t += [.11, .13, .1, .17, .12, .42, .1, .15, .6][i++ % 9]) ev.push([t, () => noise(.025, 1800 + i % 3 * 700, .07)]);
   for (const [t, m] of [[.8, 57], [1.8, 64], [2.8, 60], [5, 57], [7.2, 62], [9.4, 57], [10.2, 60], [11, 64], [11.8, 62], [12.6, 60], [14.2, 52], [16, 53]]) ev.push([t, () => note(m)]);
   for (const t of [18.3, 19.4, 20.6]) ev.push([t, () => noise(.16, 500, .09)]);
-  ev.push([5.2, () => meow()], [10, () => meow(.8)], [22.1, () => { noise(.35, 2200, .4); [98, 102, 106, 100].forEach(m => note(m, .3, .05)); }], [26.2, () => meow(.35, .14)]);
-  for (const [t, m] of [[24.9, 60], [25.3, 64], [25.7, 67], [26.1, 72], [27.6, 65], [28, 69], [28.4, 72], [29.3, 67], [29.7, 71], [30.1, 74], [31.4, 60], [31.4, 64], [31.4, 67], [31.8, 72], [32.2, 76]]) ev.push([t, () => note(m, 2.2)]);
+  ev.push([5.2, () => meow()], [10, () => meow(.8)], [22.1, () => { noise(.35, 2200, .4); [98, 102, 106, 100].forEach(m => note(m, .3, .05)); }], [26.2, () => meow(.35, .14)], [38.6, () => meow(.4, .14)], [49.3, () => meow(.4, .16)]);
+  for (const [t, m] of [[24.9, 60], [25.3, 64], [25.7, 67], [26.1, 72], [27.6, 65], [28, 69], [28.4, 72], [29.3, 67], [29.7, 71], [30.1, 74], [31.4, 57], [32.4, 64], [33.4, 60], [34.4, 65], [35.4, 69], [36.2, 71], [37, 60], [37, 64], [37.5, 67], [38, 72], [38.8, 76], [39.8, 65], [40.3, 69], [40.8, 72], [41.5, 67], [43, 62], [45.6, 64], [46.2, 67], [47.8, 60], [47.8, 64], [47.8, 67], [48.2, 72], [48.6, 76], [49.2, 79]]) ev.push([t, () => note(m, 2.2)]);
   return { ev: ev.sort((a, b) => a[0] - b[0]), stop() { const t = ac.currentTime; out.gain.setValueAtTime(1, t); out.gain.linearRampToValueAtTime(0, t + .15); } };
 }
 
@@ -134,15 +167,16 @@ const CSS = `#story{position:fixed;inset:0;z-index:20;background:#0b0a12;color:#
 #story button{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));color:#fff6e0;background:#ffffff26;box-shadow:none;border:0;border-radius:12px;min-height:46px;padding:0 16px;font:700 16px/1 "PingFang SC",sans-serif;cursor:pointer}`;
 globalThis.Story = {
   END, SHOTS,
-  // 播放开场。ac 是已经由点击唤醒的 AudioContext，静音时传 null；播完或跳过后调用 done
+  // 播放结局。ac 是已经由点击唤醒的 AudioContext，静音时传 null；播完或跳过后调用 done
   play({ ac = null, done = () => {} } = {}) {
-    const el = document.createElement('div'); el.id = 'story'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '开场动画');
+    const el = document.createElement('div'); el.id = 'story'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '监控录像');
     el.innerHTML = `<style>${CSS}</style><canvas aria-hidden="true"></canvas><p aria-live="polite"></p><button>跳过</button>`; document.body.append(el);
+    const page = document.querySelector('main'); if (page) page.inert = true; el.tabIndex = -1; el.style.outline = 'none'; el.focus();   // 播放时底下的按钮不能被按到
     const cv = el.querySelector('canvas'), cap = el.querySelector('p'), ctx = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, au = ac && sound(ac);
     let T = 0, last = 0, raf = 0, ended = false;
     const fit = () => { const w = innerWidth, h = innerHeight - 120, r = Math.max(w < h ? 1.0 : 1.4, Math.min(16 / 9, w / h)), cw = Math.min(w, h * r), d = Math.min(2, devicePixelRatio || 1); cv.style.width = cw + 'px'; cv.style.height = cw / r + 'px'; cv.width = Math.round(cw * d); cv.height = Math.round(cw / r * d); };
     const show = () => { draw(ctx, cv.width, cv.height, T, calm); const c = CAPS.find(([a, b]) => T >= a && T < b)?.[2] || ''; if (cap.textContent !== c) cap.textContent = c; };
-    const end = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); au?.stop(); removeEventListener('resize', fit); removeEventListener('keydown', keys, true); el.remove(); done(); };
+    const end = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); au?.stop(); removeEventListener('resize', fit); removeEventListener('keydown', keys, true); el.remove(); if (page) page.inert = false; done(); };
     const seek = t => { T = t; show(); }, next = () => { const s = SHOTS.find(s => s[0] > T + .05); s ? seek(s[0]) : end(); };
     const keys = e => { if (e.metaKey || e.ctrlKey || e.altKey || e.code === 'Tab') return; e.stopPropagation(); if (e.code === 'Escape') end(); else if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); next(); } };
     const loop = now => { const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; const p = T; T += dt; if (au) for (const [t, f] of au.ev) if (t > p && t <= T) f(); if (T >= END) return end(); show(); raf = requestAnimationFrame(loop); };

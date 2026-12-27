@@ -316,7 +316,7 @@ globalThis.Draw = {
     else { box(0, 0, w, h, 12, '#a9b5b8'); g.scale(1.5, 1.5); owner(28, 122, 'down', 1000); }
   },
   // 过场动画借用这些画法：先把画布交进来
-  kit(ctx) { g = ctx; return { box, oval, poly, line, heart, cat, owner, cup, puddle, torch, guitar, chair, ease, cl, lerp }; },
+  kit(ctx) { g = ctx; return { box, oval, poly, line, heart, cat, owner, friend, cup, puddle, torch, guitar, chair, ease, cl, lerp }; },
   size: lv => [(lv.w - 2) * U, (lv.h - 2) * U + TOP + 12], U, TOP,
   pos: (lv, p) => [(p % lv.w - .5) * U, (Math.floor(p / lv.w) - .5) * U + TOP],
   frame(ctx, v, now) {

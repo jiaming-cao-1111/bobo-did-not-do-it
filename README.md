@@ -36,6 +36,7 @@ python3 -m http.server 8791 --directory game
 
 ## 文件
 
+- `game/story.js`：通关后的结局动画（剧透：玩到最后再看）
 - `game/engine.js`：规则和自动解题器
 - `game/levels.js`：关卡地图，用字符画的
 - `game/draw.js`：画面，全部用 canvas 现画

@@ -6,7 +6,7 @@ try { Object.assign(save, JSON.parse(localStorage.getItem('cat-pusher') || '{}')
 const store = () => { try { localStorage.setItem('cat-pusher', JSON.stringify(save)); } catch {} };
 
 let n = 0, lv, s, hist = [], view, t0 = 0, over = false, timer = 0;
-let dead = false, think = 0, stash = null;     // dead 已经走进死局；stash 按「重来」之前的那一局
+let dead = false, think = 0, tape = null, stash = null;     // dead 已经走进死局；stash 按「重来」之前的那一局
 // 章节：每 6 关一章，每章带来一两样新元素；上一章破够 NEED 案就开放下一章
 const CHAPTERS = [
   ['初犯', '杯子、水渍、高柜、纸箱', '第一次作案，手法生疏，但很可爱。'],
@@ -103,7 +103,7 @@ function list() {
     const c = Math.floor(i / PER), ok = isOpen(c), prev = c && isOpen(c - 1);
     const head = i % PER ? '' : `<h3>第${'一二三四五六七八九'[c]}章 ${ok ? CHAPTERS[c][0] : '？？？'}<small>${ok ? CHAPTERS[c][1] : prev ? `上一章再破 ${NEED - solved(c - 1)} 案就开放` : '还没开放'}</small></h3>`;
     return head + (ok ? `<button data-i="${i}" aria-current="${i === n}" aria-label="第 ${i + 1} 关 ${l.name}，${save.stars[l.id] || 0} 个爪印">${i + 1}<span class="paws">${paws(save.stars[l.id] || 0)}</span></button>` : `<button class="lock" data-i="${i}" aria-disabled="true" aria-label="第 ${i + 1} 关，还没开放">${i + 1}</button>`);
-  }).join('');
+  }).join('') + (save.stars[LEVELS[LEVELS.length - 1].id] ? '<button id="tape">重看监控录像</button>' : '');
 }
 const rest = (dir = 'down') => { view = { lv, prev: s, s, ev: [], mid: s.cat, dir, t: 9999 }; t0 = -1e6; };
 
@@ -114,7 +114,7 @@ function fit() {
   cv.style.aspectRatio = W + '/' + H; cv.width = Math.round(w * r); cv.height = Math.round(w * r * H / W);
 }
 function load(i) {
-  clearTimeout(timer); clearTimeout(think); dead = false; stash = null;
+  clearTimeout(timer); clearTimeout(think); dead = false; stash = tape = null;
   n = i; save.at = LEVELS[i].id; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; talk = ''; nextTalk = 2;
   $('win').hidden = true; $('name').textContent = `第 ${i + 1} 关：${LEVELS[i].name}`; $('note').textContent = LEVELS[i].note;
   $('wait').hidden = !Engine.ticks(s); say((i ? '' : matchMedia('(pointer: coarse)').matches ? '手指在房间里滑动，啵啵就会走。' : '用方向键移动啵啵。') + (LEVELS[i].fresh ? `新登场：${LEVELS[i].fresh}。` : '') + (LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。'));
@@ -167,12 +167,14 @@ function win() {
   save.stars[LEVELS[n].id] = Math.max(save.stars[LEVELS[n].id] || 0, st); store(); list();
   $('wt').textContent = last ? '监控全拍到了，但啵啵很可爱' : '啵啵装睡成功！'; $('wp').innerHTML = paws(st);
   $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + (st === 3 ? '一步都没浪费。' : `最少只要 ${b} 步。`) + ENDS[n % ENDS.length];
-  if (last) {                                   // 结案报告
+  tape = last ? () => {                         // 最后一关：先看监控，看完才出结案报告
     const done = LEVELS.filter(l => save.stars[l.id]), sum = f => done.reduce((a, l) => a + f(l), 0), rest = LEVELS.length - done.length;
-    $('wm').textContent = `结案报告：啵啵涉嫌摔碎 ${sum(l => Engine.parse(l.map).lv.total)} 只杯子，留下 ${sum(l => save.stars[l.id])} / ${LEVELS.length * 3} 个爪印，被 CMY 抱走猛吸 ${save.caught || 0} 次。` + (rest ? `还有 ${rest} 起案件没有侦破。` : '全部案件告破。') + '最终结论：不是啵啵干的。';
-  } else if (n % PER === PER - 1) { $('wt').textContent = `「${CHAPTERS[(n - n % PER) / PER][0]}」结案！`; $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + CHAPTERS[(n - n % PER) / PER][2]; }
+    $('wm').textContent = `结案报告：啵啵涉嫌摔碎 ${sum(l => Engine.parse(l.map).lv.total)} 只杯子，留下 ${sum(l => save.stars[l.id])} / ${LEVELS.length * 3} 个爪印，被 CMY 抱走猛吸 ${save.caught || 0} 次。` + (rest ? `还有 ${rest} 起案件没有侦破。` : '全部案件告破。') + '最终结论：不是啵啵干的。'; $('wt').textContent = '本案撤销'; $('next').textContent = '回到第一关';
+  } : null;
+  if (last) { $('wt').textContent = '最后一只杯子也碎了'; $('wm').textContent = '啵啵又回到了沙发上。这一次，cjm 没有生气，点开了监控录像。'; }
+  else if (n % PER === PER - 1) { $('wt').textContent = `「${CHAPTERS[(n - n % PER) / PER][0]}」结案！`; $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + CHAPTERS[(n - n % PER) / PER][2]; }
   save.run = null; store();
-  $('next').textContent = last ? '回到第一关' : n % PER < PER - 1 ? '下一关' : isOpen(Math.floor(n / PER) + 1) ? '下一章' : '补破旧案';
+  $('next').textContent = last ? '看监控' : n % PER < PER - 1 ? '下一关' : isOpen(Math.floor(n / PER) + 1) ? '下一章' : '补破旧案';
   view.happy = true; timer = setTimeout(() => { meow(); $('win').hidden = false; $('next').focus({ preventScroll: true }); }, 650);
 }
 function undo() {
@@ -188,9 +190,11 @@ function hint() {
   say(`${{ up: '往上', down: '往下', left: '往左', right: '往右', wait: '原地等一下' }[d]}。照最短路线，还剩 ${r.path.length} 步。`);
 }
 
-const next = () => { const i = (n + 1) % LEVELS.length; load(isOpen(Math.floor(i / PER)) ? i : todo()); };
+// 通关后的揭晓；看完或跳过都回到原来的画面
+const watch = done => { talk = ''; Story.play({ ac: save.mute ? null : ac, done }); };
+const next = () => { if (tape) { const report = tape; tape = null; return watch(() => { report(); $('next').focus({ preventScroll: true }); }); } const i = (n + 1) % LEVELS.length; load(isOpen(Math.floor(i / PER)) ? i : todo()); };
 for (const [id, f] of Object.entries({ undo, reset, wait: () => go('wait'), hint, again: () => load(n), next })) $(id).addEventListener('click', () => { wake(); f(); });
-$('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; wake(); const c = Math.floor(b.dataset.i / PER);
+$('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; wake(); if (b.id === 'tape') return watch(() => $('tape').focus({ preventScroll: true })); const c = Math.floor(b.dataset.i / PER);
   if (isOpen(c)) load(+b.dataset.i); else { say(`这一章还没开放。每章破 ${NEED} 案，就能打开下一章。`); tone(160, 90, .1, 'triangle', .2); } });
 const mute = () => { $('mute').textContent = save.mute ? '声音：关' : '声音：开'; $('mute').setAttribute('aria-pressed', save.mute); };
 $('mute').addEventListener('click', () => { save.mute = !save.mute; store(); mute(); wake(); meow(); });
