@@ -7,9 +7,18 @@ const store = () => { try { localStorage.setItem('cat-pusher', JSON.stringify(sa
 
 let n = 0, lv, s, hist = [], view, t0 = 0, over = false, timer = 0;
 let dead = false, think = 0, stash = null;     // dead 已经走进死局；stash 按「重来」之前的那一局
-// 章节：每 6 关一章
-const CHAPTERS = ['初犯', '惯犯', '团伙作案', '顶风作案', '铁证如山'], PER = 6;
-const CLOSED = ['第一次作案，手法生疏，但很可爱。', 'cjm 开始怀疑人生，也开始怀疑猫。', '机器人、毛线球和隧道均已被列为从犯。', '啵啵在监控底下打了个哈欠。'];
+// 章节：每 6 关一章，每章带来一两样新元素；上一章破够 NEED 案就开放下一章
+const CHAPTERS = [
+  ['初犯', '杯子、水渍、高柜、cjm', '第一次作案，手法生疏，但很可爱。'],
+  ['惯犯', '纸箱', 'cjm 开始怀疑人生，也开始怀疑猫。'],
+  ['不速之客', 'CMY、扫地机器人', '啵啵被吸秃了一小块，机器人什么都没看见。'],
+  ['黄瓜惊魂', '黄瓜', '啵啵声称，看见黄瓜以后的事都不记得了。'],
+  ['团伙作案', '猫隧道、毛线球', '隧道和毛线球均已被列为从犯。'],
+  ['铁证如山', '全员到齐'],
+], PER = 6, NEED = 4;
+const solved = c => LEVELS.slice(c * PER, c * PER + PER).filter(l => save.stars[l.id]).length;
+const isOpen = c => !c || solved(c) > 0 || solved(c - 1) >= NEED;
+const todo = () => Math.max(0, LEVELS.findIndex((l, i) => isOpen(Math.floor(i / PER)) && !save.stars[l.id]));
 
 // ---------- 声音 ----------
 let ac;
@@ -90,7 +99,11 @@ function hud() {
   save.run = { n: LEVELS[n].id, moves: hist.map(h => h.d) }; store();
 }
 function list() {
-  $('levels').innerHTML = LEVELS.map((l, i) => (i % PER ? '' : `<h3>第${'一二三四五六七八九'[i / PER]}章 ${CHAPTERS[i / PER]}</h3>`) + `<button data-i="${i}" aria-current="${i === n}" aria-label="第 ${i + 1} 关 ${l.name}，${save.stars[l.id] || 0} 个爪印">${i + 1}<span class="paws">${paws(save.stars[l.id] || 0)}</span></button>`).join('');
+  $('levels').innerHTML = LEVELS.map((l, i) => {
+    const c = Math.floor(i / PER), ok = isOpen(c), prev = c && isOpen(c - 1);
+    const head = i % PER ? '' : `<h3>第${'一二三四五六七八九'[c]}章 ${ok ? CHAPTERS[c][0] : '？？？'}<small>${ok ? CHAPTERS[c][1] : prev ? `上一章再破 ${NEED - solved(c - 1)} 案就开放` : '还没开放'}</small></h3>`;
+    return head + (ok ? `<button data-i="${i}" aria-current="${i === n}" aria-label="第 ${i + 1} 关 ${l.name}，${save.stars[l.id] || 0} 个爪印">${i + 1}<span class="paws">${paws(save.stars[l.id] || 0)}</span></button>` : `<button class="lock" data-i="${i}" aria-disabled="true" aria-label="第 ${i + 1} 关，还没开放">${i + 1}</button>`);
+  }).join('');
 }
 const rest = (dir = 'down') => { view = { lv, prev: s, s, ev: [], mid: s.cat, dir, t: 9999 }; t0 = -1e6; };
 
@@ -104,7 +117,7 @@ function load(i) {
   clearTimeout(timer); clearTimeout(think); dead = false; stash = null;
   n = i; save.at = LEVELS[i].id; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; talk = ''; nextTalk = 2;
   $('win').hidden = true; $('name').textContent = `第 ${i + 1} 关：${LEVELS[i].name}`; $('note').textContent = LEVELS[i].note;
-  $('wait').hidden = !Engine.ticks(s); say((i ? '' : matchMedia('(pointer: coarse)').matches ? '手指在房间里滑动，啵啵就会走。' : '用方向键移动啵啵。') + (LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。'));
+  $('wait').hidden = !Engine.ticks(s); say((i ? '' : matchMedia('(pointer: coarse)').matches ? '手指在房间里滑动，啵啵就会走。' : '用方向键移动啵啵。') + (LEVELS[i].fresh ? `新登场：${LEVELS[i].fresh}。` : '') + (LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。'));
   rest(); hud(); list(); fit();
 }
 function go(d) {
@@ -155,9 +168,9 @@ function win() {
   if (last) {                                   // 结案报告
     const done = LEVELS.filter(l => save.stars[l.id]), sum = f => done.reduce((a, l) => a + f(l), 0), rest = LEVELS.length - done.length;
     $('wm').textContent = `结案报告：啵啵涉嫌摔碎 ${sum(l => Engine.parse(l.map).lv.total)} 只杯子，留下 ${sum(l => save.stars[l.id])} / ${LEVELS.length * 3} 个爪印，被 CMY 抱走猛吸 ${save.caught || 0} 次。` + (rest ? `还有 ${rest} 起案件没有侦破。` : '全部案件告破。') + '最终结论：不是啵啵干的。';
-  } else if (n % PER === PER - 1) { $('wt').textContent = `「${CHAPTERS[(n - n % PER) / PER]}」结案！`; $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + CLOSED[(n - n % PER) / PER]; }
+  } else if (n % PER === PER - 1) { $('wt').textContent = `「${CHAPTERS[(n - n % PER) / PER][0]}」结案！`; $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + CHAPTERS[(n - n % PER) / PER][2]; }
   save.run = null; store();
-  $('next').textContent = last ? '回到第一关' : n % PER === PER - 1 ? '下一章' : '下一关';
+  $('next').textContent = last ? '回到第一关' : n % PER < PER - 1 ? '下一关' : isOpen(Math.floor(n / PER) + 1) ? '下一章' : '补破旧案';
   view.happy = true; timer = setTimeout(() => { meow(); $('win').hidden = false; $('next').focus({ preventScroll: true }); }, 650);
 }
 function undo() {
@@ -173,9 +186,10 @@ function hint() {
   say(`${{ up: '往上', down: '往下', left: '往左', right: '往右', wait: '原地等一下' }[d]}。照最短路线，还剩 ${r.path.length} 步。`);
 }
 
-const next = () => load((n + 1) % LEVELS.length);
+const next = () => { const i = (n + 1) % LEVELS.length; load(isOpen(Math.floor(i / PER)) ? i : todo()); };
 for (const [id, f] of Object.entries({ undo, reset, wait: () => go('wait'), hint, again: () => load(n), next })) $(id).addEventListener('click', () => { wake(); f(); });
-$('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { wake(); load(+b.dataset.i); } });
+$('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; wake(); const c = Math.floor(b.dataset.i / PER);
+  if (isOpen(c)) load(+b.dataset.i); else { say(`这一章还没开放。每章破 ${NEED} 案，就能打开下一章。`); tone(160, 90, .1, 'triangle', .2); } });
 const mute = () => { $('mute').textContent = save.mute ? '声音：关' : '声音：开'; $('mute').setAttribute('aria-pressed', save.mute); };
 $('mute').addEventListener('click', () => { save.mute = !save.mute; store(); mute(); wake(); meow(); });
 const KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
@@ -216,7 +230,8 @@ hot?.snapshot?.(() => ({ n: LEVELS[n].id, moves: hist.map(h => h.d) }));
 const start = d => {
   d ||= save.run;
   Draw.portrait($('me')); Draw.portrait($('duo'), true);
-  mute(); load(Math.max(0, LEVELS.findIndex(l => l.id === (d?.n ?? save.at))));
+  const at = LEVELS.findIndex(l => l.id === (d?.n ?? save.at)), ok = at >= 0 && isOpen(Math.floor(at / PER)); if (!ok) d = null;
+  mute(); load(ok ? at : todo());
   for (const m of d?.moves || []) { const r = Engine.move(lv, s, m); if (r.no) break; hist.push({ s, d: m }); s = r.s; }
   rest(); hud(); if (hist.length) say('接着刚才那局。不想继续的话，点「重来」。'); if (Engine.won(lv, s)) win(); else check();
   ro.observe($('play')); addEventListener('resize', fit); requestAnimationFrame(loop);

@@ -30,7 +30,19 @@ const specs=[
  {n:'pal3',w:7,h:4,cups:2,box:0,bot:0,add:'Foo',pal:1,need:['smash','tunnel'],lo:16,hi:24,C:1},
  {n:'pal4',w:7,h:5,cups:2,box:0,bot:0,add:'Fv',pal:1,need:['smash','startle'],lo:18,hi:27,C:1},
  {n:'pal5',w:7,h:5,cups:2,box:0,bot:0,add:'FP',pal:1,need:['smash'],lo:18,hi:28,C:1},
+ // easy：教学关，死局越多扣分越多
+ {n:'high',w:6,h:4,cups:2,box:0,bot:0,need:['smash','climb'],lo:12,hi:16,C:1,easy:1},
+ {n:'own0',w:6,h:4,cups:1,box:0,bot:0,add:'P',own:1,need:['smash'],lo:13,hi:17,C:1,easy:1},
+ {n:'box0',w:5,h:4,cups:1,box:1,bot:0,need:['push','climb','smash'],lo:8,hi:12,C:1,easy:1},
+ {n:'cukebot',w:6,h:4,cups:1,box:0,bot:1,add:'v',need:['startle','ride','smash'],lo:14,hi:20,C:1,easy:1},
+ {n:'palbot',w:6,h:4,cups:1,box:0,bot:1,add:'F',pal:1,need:['smash','ride'],lo:14,hi:20,C:1,easy:1},
+ {n:'tun0',w:6,h:4,cups:1,box:0,bot:0,add:'oo',need:['tunnel','smash'],lo:10,hi:14,C:1,easy:1},
 ];
+// 能走到的局面里，有多少已经过不了关
+function deadRate(m,cap=6000){const{lv,s}=E.parse(m),K=JSON.stringify,st=[s],id=new Map([[K(s),0]]),rev=[[]],q=[];
+ for(let a=0;a<st.length;a++){if(E.won(lv,st[a])){q.push(a);continue}if(st.length>cap)return 1;
+  for(const d of['up','down','left','right','wait']){const r=E.move(lv,st[a],d);if(r.no||r.s.caught)continue;const k=K(r.s);let b=id.get(k);if(b===undefined){b=st.length;id.set(k,b);st.push(r.s);rev.push([])}rev[b].push(a)}}
+ const ok=new Set(q);while(q.length)for(const a of rev[q.pop()])if(!ok.has(a)){ok.add(a);q.push(a)}return 1-ok.size/st.length}
 const wrap=g=>['#'.repeat(g[0].length+2),...g.map(r=>'#'+r.join('')+'#'),'#'.repeat(g[0].length+2)];
 function rnd(sp){const g=Array.from({length:sp.h},()=>Array.from({length:sp.w},()=>{const r=R();return r<.1?'#':r<.3?'T':r<.3+(sp.C?.08:0)?'S':'.'}));
  const put=c=>{let x,y;do{x=ri(sp.w);y=ri(sp.h)}while('@gcbrludyvo12345678'.includes(g[y][x].toLowerCase()));g[y][x]=c};
@@ -42,7 +54,7 @@ function score(g,sp){const m=wrap(g),{lv,s}=E.parse(m);const r=E.solve(lv,s,1500
  const miss=sp.need.filter(n=>!cnt[n]).length,L=r.path.length;
  let v=-20*miss+Math.min(L,sp.hi)-(L>sp.hi?(L-sp.hi):0)-3*(cnt.wait||0)+2*Object.keys(cnt).length;
  const walls=g.flat().filter(c=>c=='#').length,sh=g.flat().filter(c=>'TS'.includes(c)).length;v-=walls*.5+sh*.35;
- if(L<sp.lo)v-=10;let must='';if(!miss&&sp.own){const q=E.parse(m);q.lv.blind=true;const z=E.solve(q.lv,q.s,15000).path?.length??L;v+=3*Math.min(7,L-z);{let c=s,n=0,bad=0;for(const d of E.solve(q.lv,q.s,15000).path||[]){let k=0,x=E.move(lv,c,d);while(x.no&&k++<20){c=E.move(lv,c,'wait').s;x=E.move(lv,c,d)}if(x.no){bad=1;break}c=x.s}if(!bad)v-=15};must='视线多花'+(L-z)}if(!miss&&sp.pal){const f=re=>{const q=E.parse(m.map(r=>r.replace(re,'.')));return E.solve(q.lv,q.s,15000).path||[]};const p0=f(/[5-8]/g),d=L-p0.length;v+=3*Math.min(6,d);must='朋友多花'+d;if(sp.add.includes('P')){const e=L-f(/[1-4]/g).length;v+=3*Math.min(6,e);must+=' cjm多花'+e}}if(!miss)for(const c of new Set((sp.add||'').replace(/[PF]/g,''))){const q=E.parse(m.map(r=>r.replaceAll(c,'.')));if(!E.solve(q.lv,q.s,15000).path){v+=30;must+=c}}return{v,L,cnt,seen:r.seen,m,must}}
+ if(L<sp.lo)v-=10;let must='';if(!miss&&sp.own){const q=E.parse(m);q.lv.blind=true;const z=E.solve(q.lv,q.s,15000).path?.length??L;v+=3*Math.min(7,L-z);{let c=s,n=0,bad=0;for(const d of E.solve(q.lv,q.s,15000).path||[]){let k=0,x=E.move(lv,c,d);while(x.no&&k++<20){c=E.move(lv,c,'wait').s;x=E.move(lv,c,d)}if(x.no){bad=1;break}c=x.s}if(!bad)v-=15};must='视线多花'+(L-z)}if(!miss&&sp.pal){const f=re=>{const q=E.parse(m.map(r=>r.replace(re,'.')));return E.solve(q.lv,q.s,15000).path||[]};const p0=f(/[5-8]/g),d=L-p0.length;v+=3*Math.min(6,d);must='朋友多花'+d;if(sp.add.includes('P')){const e=L-f(/[1-4]/g).length;v+=3*Math.min(6,e);must+=' cjm多花'+e}}if(!miss)for(const c of new Set((sp.add||'').replace(/[PF]/g,''))){const q=E.parse(m.map(r=>r.replaceAll(c,'.')));if(!E.solve(q.lv,q.s,15000).path){v+=30;must+=c}}if(sp.easy&&!miss){const e=deadRate(m);v-=e*40;must+=' 死局'+Math.round(e*100)+'%'}return{v,L,cnt,seen:r.seen,m,must}}
 for(const sp of specs.filter(s=>!process.argv[3]||s.n==process.argv[3])){const out=[];for(let t=0;t<12;t++){let g=rnd(sp),b=score(g,sp);const end=Date.now()+1300;let T=0;
  while(Date.now()<end){const n=T>400?(T=0,rnd(sp)):mut(g,sp),c=score(n,sp);T++;if(c.v>=b.v){if(c.v>b.v)T=0;g=n;b=c}}
  if(b.m)out.push(b)}
