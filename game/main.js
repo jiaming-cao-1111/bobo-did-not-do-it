@@ -190,3 +190,5 @@ const start = d => {
 };
 hot?.ready ? hot.ready(start) : start(hot?.data);
 }
+// 字体在后台加载：连不上 Google 时直接用系统字体，不会卡住页面
+document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=ZCOOL+KuaiLe&display=swap' }));
