@@ -3,8 +3,8 @@
 const CARD = 1.7, FLOOR = 100;                   // 章名停留的时间；站在地上的人和猫的 y
 // 客厅的一角：左边沙发，右边一矮一高两个柜子
 function stage(ctx, W, H, T, calm, title, play, z = Math.min(W / 470, H / 264), cx = 20) {
-  const K = Draw.kit(ctx), g = ctx, { box, oval, poly, line, bed, ease, cl, lerp } = K, t = T - CARD;
-  const text = (s, x, y, size, c) => { g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; g.textAlign = 'center'; g.fillStyle = c; g.fillText(s, x, y); };
+  const K = Draw.kit(ctx), g = ctx, { box, oval, poly, line, bed, wrap, ease, cl, lerp } = K, t = T - CARD;
+  const text = (s, x, y, size, c, max) => { s = tr(s); g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const w = max && g.measureText(s).width; if (w > max) g.font = g.font.replace(/[\d.]+px/, size * max / w + 'px'); g.textAlign = 'center'; g.fillStyle = c; g.fillText(s, x, y); };
   const seg = (a, b) => ease(cl((t - a) / (b - a))), on = (a, b) => t >= a && t < b, now = calm ? 1000 : T * 1000;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#c3bab0'; g.fillRect(0, 0, W, H);
   g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-cx, -8);
@@ -20,8 +20,8 @@ function stage(ctx, W, H, T, calm, title, play, z = Math.min(W / 470, H / 264), 
   for (const y of [-40, 22]) { g.fillStyle = '#454b56'; g.fillRect(186, y, 92, 54); for (let i = 0; i < 8; i++) { const h = 30 + (i * 7 + y) % 13; g.fillStyle = ['#e3b04b', '#c96a4a', '#f3ead8', '#5f9ea0', '#a8433a'][(i + (y > 0 ? 2 : 0)) % 5]; g.fillRect(190 + i * 10.6, y + 54 - h, 8.6, h); } }
   const bubbles = [];
   const say = (s, X, Y, a, b, size = 20) => { if (on(a, b)) bubbles.push(() => {
-    const p = calm ? 1 : Math.min(1, (t - a) / .16); g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const w = g.measureText(s).width + 24, h = size + 17, bx = Math.max(-208 + w / 2, Math.min(248 - w / 2, X));
-    g.save(); g.translate(X, Y); g.scale(.7 + .3 * p, .7 + .3 * p); box(bx - X - w / 2, -h - 9, w, h, 13, '#fff'); poly('#fff', [-7, -11], [7, -11], [0, 1]); text(s, bx - X, -19, size, '#2a2230'); g.restore(); }); };
+    const p = calm ? 1 : Math.min(1, (t - a) / .16); g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const rows = wrap(tr(s), 250), w = Math.max(...rows.map(r => g.measureText(r).width)) + 24, h = rows.length * (size + 3) + 14, bx = Math.max(-208 + w / 2, Math.min(248 - w / 2, X));
+    g.save(); g.translate(X, Y); g.scale(.7 + .3 * p, .7 + .3 * p); box(bx - X - w / 2, -h - 9, w, h, 13, '#fff'); poly('#fff', [-7, -11], [7, -11], [0, 1]); rows.forEach((r, i) => text(r, bx - X, -19 - (rows.length - 1 - i) * (size + 3), size, '#2a2230')); g.restore(); }); };
   // 走路：返回 [x, 迈步幅度, 颠一下的高度]
   const walk = (a, b, from, to) => { const k = seg(a, b), x = lerp(from, to, k), go = k > 0 && k < 1; return [x, go ? Math.sin(x / 9) * 3 : 0, go ? Math.abs(Math.sin(x / 9)) * 3 : 0]; };
   const jump = (a, b, x0, y0, x1, y1, up = 46) => { const k = cl((t - a) / (b - a)); return [lerp(x0, x1, k), lerp(y0, y1, k) - Math.sin(k * Math.PI) * up]; };
@@ -31,7 +31,7 @@ function stage(ctx, W, H, T, calm, title, play, z = Math.min(W / 470, H / 264), 
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (title && r < 1.2) {
     g.fillStyle = '#ffca3a'; g.beginPath(); g.rect(0, 0, W, H); g.moveTo(W / 2 + r * R, H / 2); g.arc(W / 2, H / 2, r * R, 0, 7); g.fill('evenodd');
-    if (T < CARD - .1) { const u = Math.min(W / 420, H / 236), p = calm ? 1 : ease(cl(T / .35)); g.translate(W / 2, H / 2); g.scale(u, u); g.globalAlpha = p; text(title[0], 0, -34, 24, '#6b4a12'); text(title[1], 0, 34 + (1 - p) * 14, 62, '#2a2230'); g.globalAlpha = 1; }
+    if (T < CARD - .1) { const u = Math.min(W / 420, H / 236), p = calm ? 1 : ease(cl(T / .35)); g.translate(W / 2, H / 2); g.scale(u, u); g.globalAlpha = p; text(title[0], 0, -34, 24, '#6b4a12'); text(title[1], 0, 34 + (1 - p) * 14, 62, '#2a2230', 380); g.globalAlpha = 1; }
   }
 }
 const SOFA = [-160, 58];
@@ -175,7 +175,7 @@ function prologue(ctx, W, H, T, calm, first) {
   stage(ctx, W, H, T + CARD, calm, null, ask);
   veil(g, W, H, 1 - seg(0, .9));
   const up = seg(15.6, 16.3); if (!up) return;
-  const text = (s, x, y, size, c, al = 'left') => { g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; g.textAlign = al; g.fillStyle = c; g.fillText(s, x, y); };
+  const text = (s, x, y, size, c, al = 'left') => { s = tr(s); g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; g.textAlign = al; g.fillStyle = c; g.fillText(s, x, y); };
   if (!thumb || thumb.width !== W || thumb.height !== H) { thumb = document.createElement('canvas'); thumb.width = W; thumb.height = H; first(thumb.getContext('2d'), W, H, calm); Draw.kit(ctx); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(20,16,28,${up * .62})`; g.fillRect(0, 0, W, H);
   // 手机从下面举上来，录像一条条往回翻
@@ -206,7 +206,7 @@ function prologue(ctx, W, H, T, calm, first) {
 }
 Story.addIntros = titles => titles.forEach((title, i) => {
   const s = S[i + 1]; if (!s) return;
-  Story.reels[i + 1] = { name: title.join(' '), end: s.len + CARD, marks: [CARD + .4, ...s.marks.map(m => m + CARD)], caps: [], pic: s.pic + CARD,
+  Story.reels[i + 1] = { name: title, end: s.len + CARD, marks: [CARD + .4, ...s.marks.map(m => m + CARD)], caps: [], pic: s.pic + CARD,
     draw: (ctx, W, H, T, calm) => stage(ctx, W, H, T, calm, title, s.play), sound: au => [[.1, () => { au.note(60, 1); au.note(67, 1); }], ...s.sound(au).map(([t, f]) => [t + CARD, f])] };
 });
 }

@@ -44,7 +44,10 @@ aside{display:grid;gap:14px;align-content:start}
 #opts input{appearance:none;flex:none;margin:0;width:52px;height:30px;border-radius:15px;background:#b9b1bd;position:relative;cursor:pointer;transition:background .15s}#opts input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
 #opts input:checked{background:#17858c}#opts input:checked::after{transform:translateX(22px)}#opts input:focus-visible{outline:3px solid var(--hot);outline-offset:3px}@media(prefers-reduced-motion:reduce){#opts input,#opts input::after{transition:none}}
 body:not([data-scene=title]) #title,body:not([data-scene=map]) #map,body:not([data-scene=game]) main{display:none}
-#opts #wipe button:not(.hot){--btn:#efe9f1;--soft:#cfc6d3;--ink:#2a2230}#wipe1{width:100%}#sure:not([hidden]){display:grid;gap:4px;background:#fdeceb;border-radius:12px;padding:12px;margin-top:8px;text-align:center}
+#opts #wipe button:not(.hot){--btn:#efe9f1;--soft:#cfc6d3;--ink:#2a2230}#opts .row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;font-weight:700}#opts .seg{display:flex;background:#efe9f1;border-radius:12px;padding:3px}#opts .seg button{margin:0;min-height:40px;padding:0 13px;border-radius:9px;background:none;box-shadow:none;color:#2a2230;font-size:15px}#opts .seg [aria-pressed=true]{background:#17858c;color:#fff}#title #flip{position:absolute;z-index:1;top:max(12px,env(safe-area-inset-top));right:12px;min-height:44px;padding:0 14px;font-size:15px}
+:lang(en) h1,:lang(en) h2{text-wrap:balance}header{text-align:center}header button{white-space:nowrap;flex:none}@media(max-width:700px){section#title{padding-top:max(10vh,76px)}}@media(max-width:500px){:lang(en) main h1{font-size:19px}:lang(en) #turn h2{font-size:25px}}
+:lang(en) #opts{max-height:calc(100dvh - 24px)}
+#wipe1{width:100%}#sure:not([hidden]){display:grid;gap:4px;background:#fdeceb;border-radius:12px;padding:12px;margin-top:8px;text-align:center}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(6vh,24px) 16px max(6vh,28px);background:#c3bab0;color-scheme:light;--ink:#2a2230;--btn:#fff6e0;--soft:#7d5c42}
 #title canvas{position:absolute;inset:0;width:100%;height:100%;cursor:auto}#title h1{position:relative;font-size:clamp(46px,12vw,104px);color:#2a2230;-webkit-text-stroke:12px #fff;paint-order:stroke fill;text-align:center;transform:rotate(-3deg)}
 #title .bar{position:relative;gap:12px}#title button{min-height:56px;padding:0 24px;font-size:19px}#title .hot{color:#fff;--soft:#8f2318}
@@ -57,6 +60,7 @@ body:not([data-scene=title]) #title,body:not([data-scene=map]) #map,body:not([da
 @media(max-width:500px){header button{padding:0 11px}main h1{font-size:23px}#levels button{width:72px}.stat{gap:16px}}
 </style></head><body>
 <section id="title" aria-label="标题画面"><canvas id="tv" role="img" aria-label="啵啵蹲在柜子上，把杯子推了下去。"></canvas>
+<button id="flip" lang="en">English</button>
 <h1>不是啵啵干的</h1><div class="bar"><button id="start" class="hot">开始</button><button id="pick">选关</button><button class="set" aria-haspopup="dialog">设定</button></div></section>
 <section id="map" aria-label="选关">
 <header><button id="home">‹ 标题</button><h1>选关</h1><button class="set" aria-haspopup="dialog">设定</button></header>
@@ -80,10 +84,11 @@ body:not([data-scene=title]) #title,body:not([data-scene=map]) #map,body:not([da
 </aside>
 </main>
 <dialog id="opts" aria-labelledby="optt"><h2 id="optt">设定</h2>
+<div class="row" role="group" aria-label="语言"><span>语言</span><span class="seg"><button data-lang="zh" lang="zh-CN">中文</button><button data-lang="en" lang="en">English</button></span></div>
 <label><span>声音</span><input type="checkbox" role="switch" id="snd"></label>
 <label><span>咪的第六感<small>走进死路时，啵啵会有种不祥的预感。</small></span><input type="checkbox" role="switch" id="sense"></label>
 <label><span>解锁全部关卡<small>不用按顺序，每一关都能直接玩。</small></span><input type="checkbox" role="switch" id="all"></label>
 <div id="wipe"><button id="wipe1">重开存档</button><div id="sure" role="group" aria-labelledby="suret" hidden><p id="suret">所有通关进度和爪印都会清空，找不回来。确定重开吗？</p><div class="bar"><button id="wipe0">算了</button><button id="wipe2" class="hot">清空重开</button></div></div></div>
 <button id="optx" class="hot">好了</button></dialog>
-<script src="engine.js"></script><script src="levels.js"></script><script src="draw.js"></script><script src="story.js"></script><script src="intro.js"></script><script src="main.js"></script>
+<script src="i18n.js"></script><script src="engine.js"></script><script src="levels.js"></script><script src="draw.js"></script><script src="story.js"></script><script src="intro.js"></script><script src="main.js"></script>
 </body></html>

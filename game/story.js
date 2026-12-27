@@ -19,17 +19,17 @@ const CAPS = [[.6, 4.4, '第一只杯子碎掉的那天晚上，CJM 靠咖啡加
 const cat0 = 84, near = 24;                      // 啵啵在桌上的位置；near 是凑到 CJM 手边
 
 function draw(ctx, W, H, T, calm) {
-  const K = Draw.kit(ctx), { box, oval, poly, line, heart, arm, paw, cat, owner, cup, puddle, torch, guitar, chair, ease, cl, lerp } = K, g = ctx;
+  const K = Draw.kit(ctx), { box, oval, poly, line, heart, arm, paw, wrap, cat, owner, cup, puddle, torch, guitar, chair, ease, cl, lerp } = K, g = ctx;
   const seg = (a, b) => ease(cl((T - a) / (b - a))), on = (a, b) => T >= a && T < b, ms = T * 1000;
   let i = SHOTS.length - 1; while (SHOTS[i][0] > T) i--;
   const [t0, A, B] = SHOTS[i], k = calm ? 0 : ease(cl((T - t0) / ((SHOTS[i + 1]?.[0] ?? END) - t0))), [cx, cy, cw, ch] = A.map((a, n) => lerp(a, B[n], k));
   const z = Math.min(W / cw, H / ch), warm = seg(23, 25.5);
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0a12'; g.fillRect(0, 0, W, H);
-  const text = (s, x, y, size, c, a = 'center') => { g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; g.textAlign = a; g.fillStyle = c; g.fillText(s, x, y); };
+  const text = (s, x, y, size, c, max) => { s = tr(s); g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const w = max && g.measureText(s).width; if (w > max) g.font = g.font.replace(/[\d.]+px/, size * max / w + 'px'); g.textAlign = 'center'; g.fillStyle = c; g.fillText(s, x, y); };
 
   const say = (s, X, Y, a, b, size = 21) => {
     if (!on(a, b)) return; const p = calm ? 1 : Math.min(1, (T - a) / .16); g.save(); g.translate(X, Y); g.scale(.7 + .3 * p, .7 + .3 * p);
-    g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const w = g.measureText(s).width + 24, h = size + 17; box(-w / 2, -h - 9, w, h, 13, '#fff'); poly('#fff', [-7, -11], [7, -11], [0, 1]); text(s, 0, -19, size, '#2a2230'); g.restore();
+    g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const rows = wrap(tr(s), 230), w = Math.max(...rows.map(r => g.measureText(r).width)) + 24, h = rows.length * (size + 3) + 14; box(-w / 2, -h - 9, w, h, 13, '#fff'); poly('#fff', [-7, -11], [7, -11], [0, 1]); rows.forEach((r, i) => text(r, 0, -19 - (rows.length - 1 - i) * (size + 3), size, '#2a2230')); g.restore();
   };
   if (i === 5) {                                 // 黑屏：只给声音和一个词
     const a = cl((T - 22.1) / .08); if (T < 22.1) return;
@@ -38,7 +38,7 @@ function draw(ctx, W, H, T, calm) {
   }
   if (i === 10) {                                 // 片名
     const a = seg(54.8, 55.6); g.globalAlpha = a; g.fillStyle = '#ffca3a'; g.fillRect(0, 0, W, H); const u = Math.min(W / 420, H / 236);
-    g.translate(W / 2, H / 2); g.scale(u, u); text('不是啵啵干的', 0, 62, 54, '#2a2230'); g.scale(1.25, 1.25); cat(0, -12, 'down', 1000, 0, T > 56, {}); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = seg(56.2, 57); text('我们和啵啵的作品', W / 2, H / 2 + 92 * u, 15 * u, '#2a2230'); g.globalAlpha = 1; return;
+    g.translate(W / 2, H / 2); g.scale(u, u); text('不是啵啵干的', 0, 62, 54, '#2a2230', 390); g.scale(1.25, 1.25); cat(0, -12, 'down', 1000, 0, T > 56, {}); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = seg(56.2, 57); text('我们和啵啵的作品', W / 2, H / 2 + 92 * u, 15 * u, '#2a2230'); g.globalAlpha = 1; return;
   }
   g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-cx, -cy);
   {
@@ -105,7 +105,7 @@ function draw(ctx, W, H, T, calm) {
   // 眼睛在暗处也要亮：只把眼睛那两块重画一遍
   g.save(); g.beginPath(); for (const e of [-12, 12]) g.ellipse(x + (d === 'left' ? -1 : 1) * ((d === 'down' ? 0 : 5) + e), y + 16 - 47 * (1 - sq), 9.5, 9.5, 0, 0, 7); g.clip(); g.globalAlpha = .75 * (1 - warm); cat(x, y, d, calm ? 1000 : ms, sq, happy, m); g.restore();
 
-  say('喵。', 84, -80, 5.2, 6.7); say('乖，马上就好。', -34, -82, 7, 8.9); say('喵——', -30, -70, 10, 11.3); say('等一下哦。', -34, -82, 11.6, 13.4); say('啵啵！！', -30, -82, 23.3, 24.8, 26);
+  say('喵。', 84, -80, 5.2, 6.7); say('乖，马上就好。', -34, -82, 7, 8.9); say('喵——', -30, -70, 10, 11.3); say('等一下哦。', -34, -82, 11.6, 13.4); say('啵啵！！', -30, -72, 23.3, 24.8, 26);
   if (T >= 28.6) {                               // 它想明白了：杯子 → 爱心
     const p = seg(28.6, 29), X = 104, Y = -78; g.globalAlpha = p; for (const [a, b, r] of [[70, -54, 3], [76, -62, 4.5]]) oval(a, b, r, r, '#fff'); box(X - 36, Y - 20, 80, 40, 20, '#fff');
     g.save(); g.translate(X - 15, Y + 1); g.scale(.5, .5); cup(0, 8); g.restore(); if (T > 29.3) { text('=', X + 5, Y + 6, 17, '#2a2230'); heart(X + 25, Y - 1, 9 + (calm ? 0 : Math.sin(ms / 180)), '#e5432f'); } g.globalAlpha = 1;
@@ -140,6 +140,7 @@ function endSound({ note, noise, meow }) {
 
 const CSS = `#story{position:fixed;inset:0;z-index:20;background:#0b0a12;color:#fff6e0;display:grid;align-content:center;justify-items:center;gap:14px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #story canvas{display:block;cursor:inherit;touch-action:manipulation}#story p{margin:0;min-height:34px;font:23px/34px "ZCOOL KuaiLe","PingFang SC",sans-serif;text-align:center;padding:0 16px}
+#story:lang(en) p{min-height:52px;font-size:20px;line-height:26px;display:grid;align-content:center}
 #story button{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));color:#fff6e0;background:#ffffff26;box-shadow:none;border:0;border-radius:12px;min-height:46px;padding:0 16px;font:700 16px/1 "PingFang SC",sans-serif;cursor:pointer}`;
 globalThis.Story = {
   // 每段动画：{ end 总长, marks 点一下跳到的时间, caps 字幕, draw(ctx, W, H, T, calm), sound }；章节片头在 intro.js
@@ -147,13 +148,13 @@ globalThis.Story = {
   // 播放一段动画。ac 是已经由点击唤醒的 AudioContext，静音时传 null；播完或跳过后调用 done
   play({ reel = 'end', ac = null, done = () => {} } = {}) {
     const R = this.reels[reel];
-    const el = document.createElement('div'); el.id = 'story'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', R.name);
-    el.innerHTML = `<style>${CSS}</style><canvas aria-hidden="true"></canvas><p aria-live="polite"></p><button>跳过</button>`; document.body.append(el);
+    const el = document.createElement('div'); el.id = 'story'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', [].concat(R.name).map(q => tr(q)).join(' '));
+    el.innerHTML = `<style>${CSS}</style><canvas aria-hidden="true"></canvas><p aria-live="polite"></p><button>${tr('跳过')}</button>`; document.body.append(el);
     const under = [...document.body.children].filter(x => x !== el && !x.inert); under.forEach(x => { x.inert = true; }); el.tabIndex = -1; el.style.outline = 'none'; el.focus();   // 播放时底下的按钮不能被按到
     const cv = el.querySelector('canvas'), cap = el.querySelector('p'), ctx = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, au = ac && sound(ac), ev = au ? R.sound(au) : [];
     let T = 0, last = 0, raf = 0, ended = false;
     const fit = () => { const w = innerWidth, h = innerHeight - 120, r = Math.max(w < h ? 1.0 : 1.4, Math.min(16 / 9, w / h)), cw = Math.min(w, h * r), d = Math.min(2, devicePixelRatio || 1); cv.style.width = cw + 'px'; cv.style.height = cw / r + 'px'; cv.width = Math.round(cw * d); cv.height = Math.round(cw / r * d); };
-    const show = () => { R.draw(ctx, cv.width, cv.height, T, calm); const c = R.caps.find(([a, b]) => T >= a && T < b)?.[2] || ''; if (cap.textContent !== c) cap.textContent = c; };
+    const show = () => { R.draw(ctx, cv.width, cv.height, T, calm); const q = R.caps.find(([a, b]) => T >= a && T < b)?.[2]; const c = q ? tr(q) : ''; if (cap.textContent !== c) cap.textContent = c; };
     const end = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); au?.mute(); removeEventListener('resize', fit); removeEventListener('keydown', keys, true); el.remove(); under.forEach(x => { x.inert = false; }); done(); };
     const seek = t => { T = t; show(); }, next = () => { const m = R.marks.find(m => m > T + .05); m ? seek(m) : end(); };
     const keys = e => { if (e.metaKey || e.ctrlKey || e.altKey || e.code === 'Tab') return; e.stopPropagation(); if (e.code === 'Escape') end(); else if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); next(); } };

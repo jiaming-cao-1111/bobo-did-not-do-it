@@ -282,10 +282,17 @@ function friend(x, y, d, t, walk = 0, hug = false, up = false) {   // up：伸�
 }
 const heart = (x, y, k, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y + k); g.bezierCurveTo(x - k * 1.6, y - k * .1, x - k * .8, y - k * 1.1, x, y - k * .35); g.bezierCurveTo(x + k * .8, y - k * 1.1, x + k * 1.6, y - k * .1, x, y + k); g.fill(); };
 // 对话气泡：(x, y) 是头顶，长句自动分两行
+// 英文按单词折行，每行不超过 max；中文原样一行
+function wrap(s, max) {
+  if (LANG !== 'en') return [s];
+  const total = g.measureText(s).width, goal = Math.max(total / Math.ceil(total / max) * 1.25, 60), rows = [''];
+  for (const w of s.split(' ')) { const k = rows.length - 1, q = rows[k] ? rows[k] + ' ' + w : w; if (rows[k] && g.measureText(q).width > Math.min(max, goal)) rows.push(w); else rows[k] = q; }
+  return rows;
+}
 function bubble(text, x, y, W) {
   g.font = '30px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center';
   const cut = text.length > 9 ? (text.search(/[，！？。]/) + 1 || 0) : 0, c = cut > 2 && cut < text.length ? cut : text.length > 9 ? Math.ceil(text.length / 2) : text.length;
-  const rows = [text.slice(0, c), text.slice(c)].filter(Boolean), w = Math.max(...rows.map(r => g.measureText(r).width)) + 32, h = rows.length * 35 + 16;
+  const rows = LANG === 'en' ? wrap(tr(text), Math.min(330, W - 60)) : [text.slice(0, c), text.slice(c)].filter(Boolean), w = Math.max(...rows.map(r => g.measureText(r).width)) + 32, h = rows.length * 35 + 16;
   const bx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, x + 30)), top = Math.max(6, y - h - 12), tx = Math.max(bx - w / 2 + 18, Math.min(bx + w / 2 - 18, x + 6));
   box(bx - w / 2 + 3, top + 4, w, h, 16, '#5a2b1a33'); poly('#fff', [tx - 9, top + h - 2], [tx + 11, top + h - 2], [x + 2, top + h + 15]); box(bx - w / 2, top, w, h, 16, '#fff');
   g.fillStyle = '#2a2230'; rows.forEach((r, i) => g.fillText(r, bx, top + 35 + i * 35));
@@ -341,7 +348,7 @@ globalThis.Draw = {
     else { box(0, 0, w, h, 12, '#a9b5b8'); g.scale(1.5, 1.5); owner(28, 122, 'down', 1000); }
   },
   // 过场动画借用这些画法：先把画布交进来
-  kit(ctx) { g = ctx; return { box, oval, poly, line, heart, arm, paw, cat, owner, friend, cup, puddle, torch, guitar, chair, robot, carton, cuke, tunnel, bed, ease, cl, lerp }; },
+  kit(ctx) { g = ctx; return { box, oval, poly, line, heart, arm, paw, wrap, cat, owner, friend, cup, puddle, torch, guitar, chair, robot, carton, cuke, tunnel, bed, ease, cl, lerp }; },
   size: lv => [(lv.w - 2) * U, (lv.h - 2) * U + TOP + 12], U, TOP,
   pos: (lv, p) => [(p % lv.w - .5) * U, (Math.floor(p / lv.w) - .5) * U + TOP],
   frame(ctx, v, now) {
@@ -442,9 +449,9 @@ globalThis.Draw = {
     it.sort((p, q) => p[0] - q[0]).forEach(i => i[1]());
     if (sm && done && v.t < 1100 && !v.still) {
       const [x, y0] = P(sm.p), y = y0 - lv.base[sm.p] * L, k = (v.t - 300) / 800;
-      for (let i = 0; i < (sm.hit ? 22 : 12); i++) { const an = i * .53 + sm.p, r = 40 + i * 13 % 50; g.globalAlpha = 1 - k; g.save(); g.translate(x + Math.cos(an) * r * k * 1.6, y - Math.abs(Math.sin(an)) * r * 2 * k + 130 * k * k); g.rotate(i + k * 9); poly(i % 3 ? '#fff' : i % 2 ? '#e5432f' : '#86d3f3', [-6, 4], [6, 3], [0, -7]); g.restore(); }
+      for (let i = 0; i < (sm.hit ? 22 : 12); i++) { const an = i * .53 + sm.p, r = 40 + i * 13 % 50; g.globalAlpha = 1 - k; g.save(); g.translate(x + Math.cos(an) * r * k * 1.6, y - Math.abs(Math.sin(an)) * r * 2 * k + 130 * k * k); g.rotate(i + k * 9); poly(i % 3 ? '#fff' : i % 2 ? '#e5432f' : '#8b5830', [-6, 4], [6, 3], [0, -7]); g.restore(); }
       g.globalAlpha = 1 - k ** 3; g.font = '46px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.fillStyle = '#e5432f';
-      const m = sm.hit ? 125 : 75, tx = Math.max(m, Math.min(W - m, x)), ty = Math.max(60, y - 50 - k * 24); const w = sm.hit ? '哐当哐当！' : '哐当！'; g.strokeText(w, tx, ty); g.fillText(w, tx, ty); g.globalAlpha = 1;
+      const w = tr(sm.hit ? '哐当哐当！' : '哐当！'), m = LANG === 'en' ? g.measureText(w).width / 2 + 8 : sm.hit ? 125 : 75, tx = Math.max(m, Math.min(W - m, x)), ty = Math.max(60, y - 50 - k * 24); g.strokeText(w, tx, ty); g.fillText(w, tx, ty); g.globalAlpha = 1;
     }
     if (get('note') && v.t < 1500 && !v.still) {      // 琴键上飘出的音符
       const [x, y] = P(s.cat);
