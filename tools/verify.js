@@ -7,4 +7,7 @@ LEVELS.forEach((l, i) => {
   if (!ok) bad++;
   console.log(ok ? 'ok ' : 'BAD', i + 1, l.name, r.path?.length, '状态数', r.seen);
 });
+// main.js 里各章关数加起来要等于总关数
+const sum = [...require('fs').readFileSync(__dirname + '/../game/main.js', 'utf8').split('const CHAPTERS')[1].split('];')[0].matchAll(/\['[^']+', (\d+),/g)].reduce((a, m) => a + +m[1], 0);
+if (sum !== LEVELS.length) { bad++; console.log('BAD 章节关数加起来是', sum, '，实际有', LEVELS.length); }
 process.exit(bad ? 1 : 0);
