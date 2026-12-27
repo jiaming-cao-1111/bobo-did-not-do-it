@@ -57,7 +57,7 @@ const idle = (lv, s) => ticks(s) || lv.tun.includes(s.cat);   // 现在能不能
 const drop = (a, v) => { const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); };
 
 // 第 i 个机器人能不能开进 q
-const botFree = (lv, s, i, q) => !lv.wall[q] && !fixed(lv, q) && !owner(s, q) && !lv.base[q] && q !== lv.goal && !s.boxes.includes(q) && !(lv.noclean && s.wet.includes(q))
+const botFree = (lv, s, i, q) => !lv.wall[q] && !fixed(lv, q) && !owner(s, q) && !lv.base[q] && q !== lv.goal && !(s.boxes.includes(q) && !lv.through?.(q)) && !(lv.noclean && s.wet.includes(q))
   && !s.bots.some((o, j) => j !== i && o.p === q) && !(s.cat === q && s.ride !== i);
 // 机器人接下来的路线：照现在的局面，先沿 d 走完 ahead，再掉头走到 back 的尽头
 function route(lv, s, i) {
@@ -102,7 +102,7 @@ function walk(lv, s, ev) {
     o.go = !o.go;
     if (o.go) continue;
     const free = q => !lv.wall[q] && !lv.base[q] && q !== lv.goal && !fixed(lv, q) && !(s.boxes.includes(q) && !lv.ghost?.(q))
-      && !s.wet.includes(q) && !s.bots.some(b => b.p === q) && s.cat !== q;
+      && (lv.wade || !s.wet.includes(q)) && !s.bots.some(b => b.p === q) && s.cat !== q;
     if (o.at === o.p) o.at = -1;
     if (o.at < 0) continue;
     const dx = o.at % lv.w - o.p % lv.w, dy = Math.floor(o.at / lv.w) - Math.floor(o.p / lv.w);

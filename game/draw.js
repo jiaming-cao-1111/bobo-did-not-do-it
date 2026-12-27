@@ -376,7 +376,7 @@ globalThis.Draw = {
       g.lineCap = 'round'; g.globalAlpha = .3; line('#0f7f88', 6, () => { g.moveTo(bx, by); g.lineTo(ax, ay); }); g.globalAlpha = 1;
     });
     // 主人的视线范围
-    const near = s.caught ? [] : Engine.reach(lv, s), see = [...new Set([...Engine.sight(lv, s), ...near])];
+    const near = s.caught ? [] : Engine.reach(lv, s).filter(p => !s.wet.includes(p) || s.bots.some(b => b.p === p)), see = [...new Set([...Engine.sight(lv, s), ...near])];
     const mark = p => { const [x, y] = P(p); box(x - 42, y - 42 - lv.base[p] * L, 84, 84, 10, near.includes(p) ? '#ff5fa27c' : '#ff3b2350'); if (near.includes(p)) heart(x, y - lv.base[p] * L + 26, 8, '#ff3f8ecc'); };
     if (b >= 1) see.filter(p => !lv.base[p]).forEach(mark);
     // 立体物按前后顺序画

@@ -43,6 +43,8 @@ const EN = {
 '嘿嘿啵啵嘿嘿❤️': 'Hehe Bobo hehe❤️', '吸——————哈！': 'Sniiiiiiiff... haah!', '妈妈的小咪！不还了！': "Mama's kitty! Not giving you back!", '亲亲亲亲亲亲亲❤️': 'Mwah mwah mwah mwah❤️', '是肚皮！是肚皮啊！！': 'The belly! THE BELLY!!', '碎得好！妈妈喜欢❤️': 'Nice smash! Mama loves it❤️', '嘿嘿，坏咪咪，更爱了！': 'Hehe, bad kitty. I love you more!',
 '啵啵好聪明，嘿嘿！': 'Bobo is so smart, hehe!', '放我出去！！': 'Let me out!!', '啵啵，你故意的吧？': 'Bobo, you did this on purpose!', '谁放的纸箱！！': 'Who put this box here!!', '小咪，给妈妈开开门❤️': 'Kitty, open up for mama❤️', '隔着纸箱也能闻到你嘿嘿！': 'I can smell you through the box hehe!',
 'CMY 被纸箱关在里面了，暂时出不来。': "CMY is boxed in. She can't get out for now.",
+'地上全是咖啡，过不去！': "Coffee everywhere, I can't get through!", '小咪等等，妈妈找块抹布！': 'Wait, kitty, mama needs a mop!', '机器人呢？快来擦地！': 'Where is the robot? Clean this up!',
+'CMY 被咖啡拦住了，暂时出不来。': "Coffee is blocking CMY. She can't get out for now.",
 // ---- 两人同场 ----
 '好变态。': 'So creepy.', '轻点儿。': 'Easy there.', '谢谢夸奖嘿嘿！': 'Thank you hehe!', '轻不了嘿嘿！': "Can't hehe!", '嘿嘿，小脚……': 'Hehe, toes...', '它掉的毛能给我吗？': 'Can I keep the shed fur?', '你到底是来看谁的？': 'Who are you here to see, anyway?', '啵啵。': 'Bobo.', '……行。': '...Fine.', '帮我看着杯子。': 'Watch the cups for me.', '什么杯子？我只看见猫。': 'What cups? I only see a cat.', '我的咖啡！！': 'My coffee!!', '你站哪边的？': 'Whose side are you on?', '我再给它买十个！': "I'll buy it ten more!", '那杯我一口没喝！': "I hadn't had a single sip!", '坏咪咪，更爱了嘿嘿！': 'Bad kitty, I love you more hehe!',
 '哐当！': 'CRASH!', '哐当哐当！': 'CRASH CRASH!',
@@ -73,6 +75,7 @@ const EN = {
 '配合默契': 'Perfect Teamwork', '你和机器人，什么时候关系这么好了？': 'Since when are you and the robot such good friends?',
 '老手艺': 'Old Tricks', '两只杯子又一起碎了，这手法我见过。': "Two cups at once again. I've seen this before.", '还记得「一石二鸟」吗？': 'Remember "Two Cups, One Paw"?',
 '在里面等着': 'Wait in There', 'CMY 怎么发消息说她出不来了？': 'Why is CMY texting me that she is stuck?', '甩不掉她，就别让她出来。': "If you can't shake her off, don't let her out.",
+'此路有咖啡': 'Coffee on the Road', '有 CMY 守着，这两只杯子总安全了吧？': 'CMY is on guard. These two cups must be safe, right?', '咖啡能拦住 CMY，可机器人会来打扫。': 'Coffee can stop CMY, but the robot will come and clean it.',
 '帮我看着点': 'Keep an Eye Out', 'CMY 说她帮我看着杯子。她看的是猫。': 'CMY said she would watch the cups. She watched the cat.',
 '故技重施': 'Up to It Again', '一下碎两只，你还说不是你？': 'Two in one go, and it still was not you?',
 '下午茶派对': 'Tea Party', '客人三点到，杯子都摆好了。': 'Guests at three. The cups are all set out.',
