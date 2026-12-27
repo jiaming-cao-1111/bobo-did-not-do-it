@@ -173,6 +173,7 @@ function go(d) {
   if (has('clean')) { say('机器人把水吸干了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }
   if (s.own.some((o, i) => !o.pal && o.at >= 0 && hist[hist.length - 1].s.own[i].at < 0) && !has('smash')) say('被 CJM 发现了！绕到高柜后面，就能甩掉。');
   if (s.own.some((o, i) => !o.pal && o.at < 0 && hist[hist.length - 1].s.own[i].at >= 0) && !has('smash')) { say('甩掉了！CJM 找不到啵啵，愣在原地。'); tone(420, 640, .12, 'sine', .08, .1); }
+  if (!s.caught && !Engine.won(lv, s) && Engine.reach(lv, s).includes(s.cat) && Engine.height(lv, s, s.cat) < 2) say('CMY 凑过来了！下一步不跑开，就要被抱走了。');
   if (has('caught')) { save.caught = (save.caught || 0) + 1; setTimeout(meow, 200); say('啵啵被 CMY 抱住猛吸，跑不掉了！点「撤销」退一步，或者「重来」。'); }
   hud();
   if (Engine.won(lv, s)) win(); else { ownerTalk(has('smash')); check(); }

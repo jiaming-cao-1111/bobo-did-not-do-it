@@ -93,7 +93,8 @@ function move(lv, s0, dir) {
 }
 
 function walk(lv, s, ev) {
-  // 猫走两步，人才走一格(go 表示下一步会动)。朋友总能闻到猫在哪，而且不管轮没轮到她走，猫一挨着她就被抱走；
+  // 猫走两步，人才走一格(go 表示下一步会动)。朋友总能闻到猫在哪；猫走完这一步还挨着她，就被抱走。
+  // 她自己走到猫旁边的那一步不抱，留一步给猫逃；
   // 主人看得见才追，看不见就走到最后看见猫的地方(at)，到了还没找到就停下来，at 变回 -1
   for (const o of s.own) {
     if (o.pal || spot(lv, o, s.cat)) o.at = s.cat;
@@ -114,7 +115,6 @@ function walk(lv, s, ev) {
     else if (o.at !== s.cat) o.at = -1;                                     // 过不去，放弃
     if (o.at === o.p) o.at = -1;
     if (!o.pal && spot(lv, o, s.cat)) o.at = s.cat;
-    grab(lv, s, o, ev);
   }
 }
 // 朋友伸手抱猫：猫在她上下左右、又不在高柜上，就抱走
@@ -123,16 +123,6 @@ function grab(lv, s, o, ev) {
   if (!d) return false;
   o.d = d; s.caught = true; ev.push({ t: 'caught', p: o.p }); return true;
 }
-// 朋友下一步要走的时候，走完就能够到的格子：猫下一步停在这里也会被抱走
-function loom(lv, s) {
-  const near = reach(lv, s), r = [];
-  if (s.own.some(o => o.pal && o.go)) for (let p = 0; p < lv.w * lv.h; p++) {
-    if (lv.wall[p] || height(lv, s, p) > 1 || near.includes(p) || owner(s, p)) continue;
-    const t = clone(s); t.cat = p; t.bots = []; t.own = t.own.filter(o => o.pal); walk(lv, t, []); if (t.caught) r.push(p);
-  }
-  return r;
-}
-
 const fixed = (lv, p) => lv.cuke.includes(p) || lv.tun.includes(p);   // 占着地板、不能压上去的东西
 
 function catMove(lv, s, dir, ev) {
@@ -222,5 +212,5 @@ function solve(lv, s0, cap = 200000) {
   }
   return { path: null, seen: seen.size };
 }
-globalThis.Engine = { DIRS, parse, move, solve, won, height, step, sight, reach, loom, ticks, idle, route };
+globalThis.Engine = { DIRS, parse, move, solve, won, height, step, sight, reach, ticks, idle, route };
 }

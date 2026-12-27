@@ -358,8 +358,8 @@ globalThis.Draw = {
       g.lineCap = 'round'; g.globalAlpha = .3; line('#0f7f88', 6, () => { g.moveTo(bx, by); g.lineTo(ax, ay); }); g.globalAlpha = 1;
     });
     // 主人的视线范围
-    const near = s.caught ? [] : Engine.reach(lv, s), soon = s.caught ? [] : Engine.loom(lv, s), see = [...new Set([...Engine.sight(lv, s), ...near, ...soon])];
-    const mark = p => { const [x, y] = P(p); box(x - 42, y - 42 - lv.base[p] * L, 84, 84, 10, near.includes(p) ? '#ff5fa27c' : soon.includes(p) ? '#ff5fa22c' : '#ff3b2350'); if (near.includes(p)) heart(x, y - lv.base[p] * L + 26, 8, '#ff3f8ecc'); };
+    const near = s.caught ? [] : Engine.reach(lv, s), see = [...new Set([...Engine.sight(lv, s), ...near])];
+    const mark = p => { const [x, y] = P(p); box(x - 42, y - 42 - lv.base[p] * L, 84, 84, 10, near.includes(p) ? '#ff5fa27c' : '#ff3b2350'); if (near.includes(p)) heart(x, y - lv.base[p] * L + 26, 8, '#ff3f8ecc'); };
     if (b >= 1) see.filter(p => !lv.base[p]).forEach(mark);
     // 立体物按前后顺序画
     const it = [], add = (y, z, f) => it.push([y + z / 1000, f]);
@@ -387,7 +387,7 @@ globalThis.Draw = {
     }
     s.own.forEach((o, i) => {
       const [x, y] = P(o.p), [u, w] = P(prev.own[i].p), X = lerp(u, x, b), Y = lerp(w, y, b);
-      add(Math.max(Y, b < 1 ? Math.max(w, y) : 0), 2, () => (o.pal ? friend : owner)(X, Y - (b < 1 ? Math.abs(Math.sin(b * 3.14)) * 4 : 0), o.d, v.still ? 1000 : now, b < 1 ? Math.sin(b * 6.28) * 3 : 0, o.pal ? s.caught && b >= .6 : {}));
+      add(Math.max(Y, b < 1 ? Math.max(w, y) : 0), 2, () => (o.pal ? friend : owner)(X, Y - (b < 1 ? Math.abs(Math.sin(b * 3.14)) * 4 : 0), o.d, v.still ? 1000 : now, b < 1 ? Math.sin(b * 6.28) * 3 : 0, o.pal ? s.caught && v.t > 560 : {}));
       const lost = !o.pal && o.at < 0;
       if (lost && b >= 1) add(Y, 3, () => {      // 跟丢了：头顶一个问号
         const j = v.still ? 0 : Math.sin(now / 260) * 3; oval(X - 34, Y - 94 + j, 17, 17, '#2a2230'); oval(X - 34, Y - 94 + j, 14, 14, '#ffca3a');
@@ -418,9 +418,9 @@ globalThis.Draw = {
       const order = Math.max(y, a < 1 ? Math.max(y0, y1) : 0); // 先定前后顺序，撞墙晃动不能影响它
       if (v.bump) { const k = Math.sin(cl((now - v.bump.at) / 180) * Math.PI) * 12, [i, j] = Engine.DIRS[v.bump.d] || [0, 0]; x += i * k; y += j * k; }
       const ct = s.own.find(o => o.pal);
-      if (s.caught && b > .3) {                // 被抱在怀里，挣扎也没用
-        const [hx, hy] = P(ct.p), k = ease(cl((b - .3) / .7)), w = v.bump && now - v.bump.at < 400 ? Math.sin(now / 25) * 4 : 0;
-        const ax = lerp(x, hx, k), ay = lerp(y - z, hy - 30, k);
+      if (s.caught && v.t > 260) {                // 被抱在怀里，挣扎也没用
+        const [hx, hy] = P(ct.p), k = ease(cl((v.t - 260) / 380)), w = v.bump && now - v.bump.at < 400 ? Math.sin(now / 25) * 4 : 0;
+        const ax = lerp(x, hx, k), ay = lerp(y - z, hy - 30, k) - Math.sin(k * Math.PI) * 16;
         add(9000, 0, () => {
           g.save(); g.translate(ax + w, ay); g.scale(1 - k * .18, 1 - k * .18); cat(0, 0, 'down', v.still ? 1000 : now, 0, false); g.restore();
           if (k >= 1) { line('#5a6072', 10, () => { g.moveTo(hx - 24, hy - 48); g.quadraticCurveTo(hx - 24, hy - 18, hx - 4, hy - 22); g.moveTo(hx + 24, hy - 48); g.quadraticCurveTo(hx + 24, hy - 16, hx + 4, hy - 20); }); oval(hx - 4, hy - 22, 6, 5.5, '#f3cdb0'); oval(hx + 6, hy - 20, 6, 5.5, '#f3cdb0'); for (let i = 0; i < 3; i++) { const q = v.still ? .4 : (now / 1500 + i / 3) % 1; g.globalAlpha = 1 - q; heart(hx + (i - 1) * 34, hy - 100 - q * 34, 9 + i % 2 * 3, '#ff3f8e'); g.globalAlpha = 1; } }
