@@ -45,7 +45,7 @@ function meow() {
 const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch {} };
 
 // ---------- 台词 ----------
-const NO = { wet: '湿的？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在沙发上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', yarn: '毛线球卡住了，滚不动。', wall: '', owner: '这位是 cjm，不是猫爬架。', seen: 'cjm 正盯着呢！得躲到看不见的地方，或者把人甩开。' };
+const NO = { wet: '湿的？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在沙发上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', yarn: '毛线球卡住了，滚不动。', wall: '', owner: '这是人，不是猫爬架。', caught: '挣扎也没用，已经被抱住了。点「撤销」退回去吧。', seen: 'cjm 正盯着呢！得躲到看不见的地方，或者把人甩开。' };
 const SMASH = ['它自己掉的。', '是地心引力，不是我。', '本来就放歪了。', '只是帮你检查质量。', '我还没用力呢。'];
 const ENDS = ['cjm 回来时，啵啵睡得很香。', '现场只剩一只无辜的啵啵。', '证据不足，无法起诉啵啵。', '啵啵表示：一直在睡觉。'];
 // cjm 的台词：chase 平时，near 走到啵啵跟前，lost 看不见啵啵，smash 杯子碎了
@@ -53,9 +53,13 @@ const TALK = {
   chase: ['今天非抱到你不可！', '啵啵，过来！', '跑什么跑，就抱一下！', '我数三下，三！', '你给我站住！', '小短腿还挺快。', '宝贝，别跑！', '今天这个猫我吸定了！', '有本事别回家吃饭！'],
   near: ['抓到你了吧！', '来，让我抱抱。', '嘿嘿，跑不掉了吧？', '亲一口，就一口！', '别用那种眼神看我。'],
   lost: ['猫呢？？', '啵啵？你又在干嘛？', '太安静了，肯定有鬼。', '别以为我看不见你！'],
+  palChase: ['猫猫！！', '咪咪咪咪——', '过来嘛，我带了冻干！', '好可爱啊啊啊！', '就吸一口！', '别跑呀，猫猫！'],
+  palNear: ['要抓到啦！', '别动，别动……', '近距离看更可爱了！'],
+  caught: ['抓到啦！不放了！', '嘿嘿，跑不掉了吧！', '亲亲亲亲亲！', '啊好软！！'],
+  palSmash: ['没事，我帮你保密！', '碎得好可爱！'],
   smash: ['啵！啵！', '那是我最喜欢的杯子！', '我听见了！！', '这个月第几个了？'],
 };
-let talk = '', talkEnd = 0, nextTalk = 2, lastTalk = '';
+let who = 0, talk = '', talkEnd = 0, nextTalk = 2, lastTalk = '';
 function speak(kind) {
   const a = TALK[kind].filter(t => t !== lastTalk); talk = lastTalk = a[Math.floor(Math.random() * a.length)];
   talkEnd = performance.now() + 2600; nextTalk = hist.length + 5 + Math.floor(Math.random() * 4);
@@ -63,9 +67,13 @@ function speak(kind) {
 }
 function ownerTalk(smashed) {
   if (!s.own.length) return;
-  if (smashed) return speak('smash');
+  const pal = s.own.findIndex(o => o.pal), cjm = s.own.findIndex(o => !o.pal);
+  if (s.caught) { who = pal; return speak('caught'); }
+  if (smashed) { who = cjm >= 0 ? cjm : pal; return speak(cjm >= 0 ? 'smash' : 'palSmash'); }
   if (hist.length < nextTalk) return;
-  const o = s.own[0], near = Object.keys(Engine.DIRS).some(d => Engine.step(lv, o.p, d) === s.cat);
+  who = Math.floor(Math.random() * s.own.length);
+  const o = s.own[who], near = Object.keys(Engine.DIRS).some(d => Engine.step(lv, o.p, d) === s.cat);
+  if (o.pal) return speak(near ? 'palNear' : 'palChase');
   speak(near ? 'near' : Engine.sight(lv, s).includes(s.cat) || Math.random() < .5 ? 'chase' : 'lost');
 }
 const say = t => { $('say').textContent = t; };
@@ -117,6 +125,7 @@ function go(d) {
   if (has('soak')) say('纸箱喝饱了，变成一块纸板路。');
   if (has('clean')) { say('机器人把水吸干了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }
   if (has('jam')) { say('机器人被毛线缠住，彻底罢工了。'); tone(180, 60, .5, 'sawtooth', .07, .25); }
+  if (has('caught')) { setTimeout(meow, 200); say('啵啵被抱住，跑不掉了！点「撤销」退一步，或者「重来」。'); }
   hud();
   if (Engine.won(lv, s)) win(); else ownerTalk(has('smash'));
 }
@@ -131,6 +140,7 @@ function win() {
 function undo() { if (!hist.length || (over && $('win').hidden)) return; talk = ''; nextTalk = Math.min(nextTalk, hist.length + 4); clearTimeout(timer); over = false; $('win').hidden = true; const h = hist.pop(); s = h.s; rest(h.d === 'wait' ? 'down' : h.d); hud(); say('刚才什么都没发生。'); }
 function hint() {
   if (over) return;
+  if (s.caught) { say(NO.caught); return; }
   const r = Engine.solve(lv, s);
   if (!r.path) { say(r.capped ? '这个局面太复杂，先走几步再问我。' : '这样已经走不通了，撤销几步或者重来吧。'); return; }
   const d = r.path[0]; rest(view.dir); view.hint = d;
@@ -165,7 +175,7 @@ cv.addEventListener('pointerup', e => {
 });
 const ro = new ResizeObserver(fit);
 function loop(now) {
-  view.talk = now < talkEnd ? talk : ''; view.still = still.matches; view.t = still.matches ? 9999 : now - t0;
+  view.talk = now < talkEnd ? talk : ''; view.who = who; view.still = still.matches; view.t = still.matches ? 9999 : now - t0;
   const k = cv.width / Draw.size(lv)[0]; ctx.setTransform(k, 0, 0, k, 0, 0);
   Draw.frame(ctx, view, now); requestAnimationFrame(loop);
 }

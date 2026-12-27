@@ -222,6 +222,25 @@ function owner(x, y, d, t, walk = 0) {
   line(SC2, 1.5, () => { for (const k of [-13, -10.5, -8, -5.5]) { g.moveTo(k, -37 + sw); g.lineTo(k - .5, -31 + sw); } });
   g.restore();
 }
+// 来做客的朋友：短发、橘色卫衣、牛仔裤，总是伸着手
+function friend(x, y, d, t, walk = 0, hug = false) {
+  const HD = '#ef8a3c', HD2 = '#cf6d24', J = '#4f78a8', SK = '#f3cdb0', H = '#4a2f27', H2 = '#6b463a';
+  const back = d === 'up' && !hug, side = !hug && (d === 'left' || d === 'right'), sx = d === 'left' ? -1 : 1, f = side ? 5 : 0, bob = Math.sin(t / 260) * 2;
+  g.save(); g.translate(x, y + 20); g.scale(sx, 1); oval(4, 2, 32, 11, '#5a2b1a44');
+  oval(-10 + walk, 0, 10, 5, '#fff'); oval(10 - walk, 0, 10, 5, '#fff'); box(-17 + walk * .5, -38, 15, 37, 5, J); box(2 - walk * .5, -38, 15, 37, 5, J);
+  if (back) for (const s of [-1, 1]) line(HD2, 11, () => { g.moveTo(s * 17, -74); g.lineTo(s * 33, -80 + bob * s); });
+  box(-21, -88, 42, 54, 12, HD); box(-21, -42, 42, 8, 3, HD2); if (!back) box(-12, -56, 24, 14, 5, HD2);
+  if (!back && !hug) { const k = side ? [[8, 34], [2, 36]] : [[-17, -33], [17, 33]]; k.forEach(([a, b], i) => { line(HD2, 11, () => { g.moveTo(a, -76 + (side ? i * 7 : 0)); g.lineTo(b, -72 + (side ? i * 9 : 0) + bob * (i ? 1 : -1)); }); oval(b + (b > 0 ? 6 : -6), -72 + (side ? i * 9 : 0) + bob * (i ? 1 : -1), 5.5, 5.5, SK); }); }
+  oval(0, -107, 23, 22, H); if (back) { box(-22, -108, 44, 22, 9, H); line(H2, 2.5, () => { for (const k of [-9, 0, 9]) { g.moveTo(k * .6, -126); g.lineTo(k * 1.3, -92); } }); }
+  else {
+    box(-23, -108, 11, 24, 5, H); box(12, -108, 11, 24, 5, H); oval(f, -103, 16, 16, SK);
+    g.fillStyle = H; g.beginPath(); g.moveTo(f - 17, -103); g.quadraticCurveTo(f - 15, -124, f, -123); g.quadraticCurveTo(f + 15, -124, f + 17, -103); g.quadraticCurveTo(f + 8, -112, f, -111); g.quadraticCurveTo(f - 8, -112, f - 17, -103); g.fill();
+    for (const e of [-6.5, 6.5]) if (hug) line('#2a2230', 2.4, () => g.arc(f + e, -101, 4, 3.4, 6)); else { oval(f + e, -102, 3.2, 4, '#2a2230'); oval(f + e - 1, -103.5, 1.3, 1.3, '#fff'); }
+    oval(f - 10, -96, 3.5, 2.2, '#f39a94'); oval(f + 10, -96, 3.5, 2.2, '#f39a94'); g.fillStyle = '#a8433a'; g.beginPath(); g.arc(f, -97, 4.5, 0, Math.PI); g.fill();
+  }
+  g.restore();
+}
+const heart = (x, y, k, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y + k); g.bezierCurveTo(x - k * 1.6, y - k * .1, x - k * .8, y - k * 1.1, x, y - k * .35); g.bezierCurveTo(x + k * .8, y - k * 1.1, x + k * 1.6, y - k * .1, x, y + k); g.fill(); };
 // 对话气泡：(x, y) 是头顶，长句自动分两行
 function bubble(text, x, y, W) {
   g.font = '30px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center';
@@ -296,7 +315,8 @@ globalThis.Draw = {
     const wets = [...s.wet]; for (const e of ev) if ((e.t === 'clean' && b < 1 && prev.wet.includes(e.p)) || (e.t === 'soak' && a < 1)) wets.push(e.p);
     wets.filter(p => !lv.base[p]).forEach(wet);
     // 主人的视线范围
-    const see = Engine.sight(lv, s), mark = p => { const [x, y] = P(p); box(x - 42, y - 42 - lv.base[p] * L, 84, 84, 10, '#ff3b2350'); };
+    const near = s.caught ? [] : Engine.reach(lv, s), see = [...new Set([...Engine.sight(lv, s), ...near])];
+    const mark = p => { const [x, y] = P(p); box(x - 42, y - 42 - lv.base[p] * L, 84, 84, 10, near.includes(p) ? '#ff5fa270' : '#ff3b2350'); if (near.includes(p)) heart(x, y - lv.base[p] * L + 26, 8, '#ff3f8ecc'); };
     if (b >= 1) see.filter(p => !lv.base[p]).forEach(mark);
     // 立体物按前后顺序画
     const it = [], add = (y, z, f) => it.push([y + z / 1000, f]);
@@ -326,12 +346,12 @@ globalThis.Draw = {
     }
     s.own.forEach((o, i) => {
       const [x, y] = P(o.p), [u, w] = P(prev.own[i].p), X = lerp(u, x, b), Y = lerp(w, y, b);
-      add(Math.max(Y, b < 1 ? Math.max(w, y) : 0), 2, () => owner(X, Y - (b < 1 ? Math.abs(Math.sin(b * 3.14)) * 4 : 0), o.d, v.still ? 1000 : now, b < 1 ? Math.sin(b * 6.28) * 3 : 0));
-      if (o.go && b >= 1) add(Y, 3, () => {          // 脚印：下一步 cjm 会动
+      add(Math.max(Y, b < 1 ? Math.max(w, y) : 0), 2, () => (o.pal ? friend : owner)(X, Y - (b < 1 ? Math.abs(Math.sin(b * 3.14)) * 4 : 0), o.d, v.still ? 1000 : now, b < 1 ? Math.sin(b * 6.28) * 3 : 0, s.caught && b >= .6));
+      if (o.go && b >= 1 && !s.caught) add(Y, 3, () => {          // 脚印：下一步 cjm 会动
         oval(X - 36, Y - 92, 17, 17, '#fff'); oval(X - 36, Y - 92, 14, 14, '#e5432f');
         for (const [i, j] of [[-5, 3], [5, -3]]) { oval(X - 36 + i, Y - 94 + j, 3.2, 4.6, '#fff'); oval(X - 36 + i, Y - 87 + j, 2.4, 2.2, '#fff'); }
       });
-      const text = v.bump?.no === 'seen' && now - v.bump.at < 1100 ? '嗯？' : v.talk;
+      const text = !o.pal && v.bump?.no === 'seen' && now - v.bump.at < 1100 ? '嗯？' : v.who === i ? v.talk : '';
       if (text) add(9999, 1, () => bubble(text, X, Y - 122, W));
     });
     s.bots.forEach((o, i) => { const [x, y] = P(o.p), [u, w] = P(prev.bots[i].p), X = lerp(u, x, b), Y = lerp(w, y, b); add(Y, 1, () => { robot(X, Y, o.d, o.jam ? 1500 : now); if (o.jam && (prev.bots[i].jam || (ki ? roll : b) >= 1)) tangled(X, Y); }); });
@@ -347,7 +367,15 @@ globalThis.Draw = {
       if (a >= 1 && v.t < 260 && h0 !== h1) sq = .1;
       const order = Math.max(y, a < 1 ? Math.max(y0, y1) : 0); // 先定前后顺序，撞墙晃动不能影响它
       if (v.bump) { const k = Math.sin(cl((now - v.bump.at) / 180) * Math.PI) * 12, [i, j] = Engine.DIRS[v.bump.d] || [0, 0]; x += i * k; y += j * k; }
-      add(order, 5, () => { if (s.ride < 0) shade(x, y - z + 16, 24); cat(x, y - z, v.dir, v.still ? 1000 : now, sq, v.happy); });
+      const ct = s.own.find(o => o.pal);
+      if (s.caught && b > .3) {                // 被抱在怀里，挣扎也没用
+        const [hx, hy] = P(ct.p), k = ease(cl((b - .3) / .7)), w = v.bump && now - v.bump.at < 400 ? Math.sin(now / 25) * 4 : 0;
+        const ax = lerp(x, hx, k), ay = lerp(y - z, hy - 30, k);
+        add(9000, 0, () => {
+          g.save(); g.translate(ax + w, ay); g.scale(1 - k * .18, 1 - k * .18); cat(0, 0, 'down', v.still ? 1000 : now, 0, false); g.restore();
+          if (k >= 1) { line('#cf6d24', 11, () => { g.moveTo(hx - 24, hy - 48); g.quadraticCurveTo(hx - 24, hy - 18, hx - 4, hy - 22); g.moveTo(hx + 24, hy - 48); g.quadraticCurveTo(hx + 24, hy - 16, hx + 4, hy - 20); }); oval(hx - 4, hy - 22, 6, 5.5, '#f3cdb0'); oval(hx + 6, hy - 20, 6, 5.5, '#f3cdb0'); for (let i = 0; i < 3; i++) { const q = v.still ? .4 : (now / 1500 + i / 3) % 1; g.globalAlpha = 1 - q; heart(hx + (i - 1) * 34, hy - 100 - q * 34, 9 + i % 2 * 3, '#ff3f8e'); g.globalAlpha = 1; } }
+        });
+      } else add(order, 5, () => { if (s.ride < 0) shade(x, y - z + 16, 24); cat(x, y - z, v.dir, v.still ? 1000 : now, sq, v.happy); });
       if (st && v.t < 700) add(9999, 0, () => { g.font = '54px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.fillStyle = '#e5432f'; const ty = Math.max(50, y - z - 74); g.strokeText('！', x + 14, ty); g.fillText('！', x + 14, ty); });
     }
     it.sort((p, q) => p[0] - q[0]).forEach(i => i[1]());

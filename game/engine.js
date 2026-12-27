@@ -4,6 +4,7 @@
 //          v 黄瓜(吓得往后弹两格)  y 毛线球(一踢滚到底，会缠死机器人)  o 猫隧道口(每关正好两个)
 //          k 白色电钢琴  K 琴上的杯子(规则和矮桌完全一样，只是踩上去会响)
 //          1 2 3 4 跟着猫走的主人(开局朝右/左/上/下)
+//          5 6 7 8 来做客的朋友：不管杯子，走到猫旁边就抱走(高柜上够不着)
 {
 const DIRS = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] };
 const BACK = { right: 'left', left: 'right', up: 'down', down: 'up' };
@@ -26,8 +27,8 @@ function parse(map) {
     if (c === 'G') goal = p;
     const d = { r: 'right', l: 'left', u: 'up', d: 'down' }[c];
     if (d) s.bots.push({ p, d });
-    const o = { 1: 'right', 2: 'left', 3: 'up', 4: 'down' }[c];
-    if (o) s.own.push({ p, d: o, go: false });
+    const o = { 1: 'right', 2: 'left', 3: 'up', 4: 'down' }[c > 4 ? c - 4 : c];
+    if (o) s.own.push({ p, d: o, go: false, pal: c > 4 });
   }));
   return { lv: { w, h, base, wall, cuke, tun, piano, goal, total: s.cups.length }, s };
 }
@@ -38,19 +39,22 @@ function height(lv, s, p) {
   return s.boxes.includes(p) || s.bots.some(b => b.p === p) ? 1 : 0;
 }
 const clone = s => ({ cat: s.cat, ride: s.ride, cups: [...s.cups], boxes: [...s.boxes],
-  wet: [...s.wet], card: [...s.card], yarn: [...s.yarn], bots: s.bots.map(b => ({ ...b })), own: s.own.map(b => ({ ...b })) });
+  wet: [...s.wet], card: [...s.card], yarn: [...s.yarn], caught: s.caught, bots: s.bots.map(b => ({ ...b })), own: s.own.map(b => ({ ...b })) });
 const owner = (s, p) => s.own.some(o => o.p === p);
 // 主人的视线：朝前一条直线，被墙边家具挡住；高柜看得见，但看不到柜子后面
 function sight(lv, s) {
   const r = [];
-  for (const o of s.own) for (let p = step(lv, o.p, o.d); !lv.wall[p]; p = step(lv, p, o.d)) { r.push(p); if (lv.base[p] === 2) break; }
+  for (const o of s.own) if (!o.pal) for (let p = step(lv, o.p, o.d); !lv.wall[p]; p = step(lv, p, o.d)) { r.push(p); if (lv.base[p] === 2) break; }
   return r;
 }
+// 朋友伸手够得到的格子：上下左右，高柜除外
+const reach = (lv, s) => s.own.filter(o => o.pal).flatMap(o => Object.keys(DIRS).map(d => step(lv, o.p, d))).filter(p => !lv.wall[p] && lv.base[p] < 2);
 const ticks = s => s.own.length > 0 || s.bots.some(b => !b.jam);   // 有东西会自己动，等一下才有意义
 const drop = (a, v) => { const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); };
 
 // 走一步。成功返回 {s, ev}，走不了返回 {no: 原因}
 function move(lv, s0, dir) {
+  if (s0.caught) return { no: 'caught' };
   const s = clone(s0), ev = [];
   if (dir !== 'wait') {
     const no = catMove(lv, s, dir, ev);
@@ -72,6 +76,9 @@ function move(lv, s0, dir) {
   for (const o of s.own) {                         // 主人跟着猫走：猫走两步，主人才靠近一格(go 表示下一步会动)，走不通就换个方向，再不行就原地盯着
     o.go = !o.go;
     if (o.go) continue;
+    if (o.pal && !s.caught && height(lv, s, s.cat) < 2 && Object.keys(DIRS).some(d => step(lv, o.p, d) === s.cat)) {
+      o.d = Object.keys(DIRS).find(d => step(lv, o.p, d) === s.cat); s.caught = true; ev.push({ t: 'caught', p: o.p }); continue;
+    }
     const free = q => !lv.wall[q] && !lv.base[q] && q !== lv.goal && !fixed(lv, q) && !s.boxes.includes(q)
       && !s.yarn.includes(q) && !s.wet.includes(q) && !s.bots.some(b => b.p === q) && s.cat !== q;
     const dx = s.cat % lv.w - o.p % lv.w, dy = Math.floor(s.cat / lv.w) - Math.floor(o.p / lv.w);
@@ -176,7 +183,7 @@ function solve(lv, s0, cap = 200000) {
     const next = [];
     for (const n of q) for (const d of dirs) {
       const r = move(lv, n.s, d);
-      if (r.no) continue;
+      if (r.no || r.s.caught) continue;
       const k = key(r.s);
       if (seen.has(k)) continue;
       const m = { s: r.s, d, up: n };
@@ -188,5 +195,5 @@ function solve(lv, s0, cap = 200000) {
   }
   return { path: null, seen: seen.size };
 }
-globalThis.Engine = { DIRS, parse, move, solve, won, height, step, sight, ticks };
+globalThis.Engine = { DIRS, parse, move, solve, won, height, step, sight, reach, ticks };
 }

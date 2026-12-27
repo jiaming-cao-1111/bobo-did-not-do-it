@@ -25,11 +25,16 @@ const specs=[
  {n:'own3',w:6,h:5,cups:2,box:0,bot:0,add:'P',own:1,need:['smash'],lo:14,hi:20,C:1},
  {n:'own4',w:7,h:4,cups:1,box:0,bot:0,add:'Poo',own:1,need:['smash','tunnel'],lo:14,hi:22,C:1},
  {n:'own5',w:7,h:5,cups:2,box:0,bot:0,add:'Pv',own:1,need:['smash','startle'],lo:18,hi:28,C:1},
+ {n:'pal1',w:6,h:4,cups:1,box:0,bot:0,add:'F',pal:1,need:['smash'],lo:9,hi:14,C:1},
+ {n:'pal2',w:6,h:4,cups:1,box:1,bot:0,add:'F',pal:1,need:['smash'],lo:13,hi:20,C:1},
+ {n:'pal3',w:7,h:4,cups:2,box:0,bot:0,add:'Foo',pal:1,need:['smash','tunnel'],lo:16,hi:24,C:1},
+ {n:'pal4',w:7,h:5,cups:2,box:0,bot:0,add:'Fv',pal:1,need:['smash','startle'],lo:18,hi:27,C:1},
+ {n:'pal5',w:7,h:5,cups:2,box:0,bot:0,add:'FP',pal:1,need:['smash'],lo:18,hi:28,C:1},
 ];
 const wrap=g=>['#'.repeat(g[0].length+2),...g.map(r=>'#'+r.join('')+'#'),'#'.repeat(g[0].length+2)];
 function rnd(sp){const g=Array.from({length:sp.h},()=>Array.from({length:sp.w},()=>{const r=R();return r<.1?'#':r<.3?'T':r<.3+(sp.C?.08:0)?'S':'.'}));
- const put=c=>{let x,y;do{x=ri(sp.w);y=ri(sp.h)}while('@gcbrludyvo1234'.includes(g[y][x].toLowerCase()));g[y][x]=c};
- put('@');put('G');for(let i=0;i<sp.cups;i++)put(sp.C&&i==0?'C':'c');for(let i=0;i<sp.box;i++)put('b');for(let i=0;i<sp.bot;i++)put('rlud'[ri(4)]);for(const c of sp.add||'')put(c=='P'?'1234'[ri(4)]:c);return g}
+ const put=c=>{let x,y;do{x=ri(sp.w);y=ri(sp.h)}while('@gcbrludyvo12345678'.includes(g[y][x].toLowerCase()));g[y][x]=c};
+ put('@');put('G');for(let i=0;i<sp.cups;i++)put(sp.C&&i==0?'C':'c');for(let i=0;i<sp.box;i++)put('b');for(let i=0;i<sp.bot;i++)put('rlud'[ri(4)]);for(const c of sp.add||'')put(c=='P'?'1234'[ri(4)]:c=='F'?'5678'[ri(4)]:c);return g}
 function mut(g0,sp){const g=g0.map(r=>[...r]);for(let k=1+ri(3);k--;){const a=[ri(sp.h),ri(sp.w)],b=[ri(sp.h),ri(sp.w)];const A=g[a[0]][a[1]];
  if(R()<.5||!'.T#S'.includes(A)){g[a[0]][a[1]]=g[b[0]][b[1]];g[b[0]][b[1]]=A}else g[a[0]][a[1]]='..T#S'[ri(sp.C?5:4)]}return g}
 function score(g,sp){const m=wrap(g),{lv,s}=E.parse(m);const r=E.solve(lv,s,15000);if(!r.path)return{v:-99};
@@ -37,7 +42,7 @@ function score(g,sp){const m=wrap(g),{lv,s}=E.parse(m);const r=E.solve(lv,s,1500
  const miss=sp.need.filter(n=>!cnt[n]).length,L=r.path.length;
  let v=-20*miss+Math.min(L,sp.hi)-(L>sp.hi?(L-sp.hi):0)-3*(cnt.wait||0)+2*Object.keys(cnt).length;
  const walls=g.flat().filter(c=>c=='#').length,sh=g.flat().filter(c=>'TS'.includes(c)).length;v-=walls*.5+sh*.35;
- if(L<sp.lo)v-=10;let must='';if(!miss&&sp.own){const q=E.parse(m);q.lv.blind=true;const z=E.solve(q.lv,q.s,15000).path?.length??L;v+=3*Math.min(7,L-z);{let c=s,n=0,bad=0;for(const d of E.solve(q.lv,q.s,15000).path||[]){let k=0,x=E.move(lv,c,d);while(x.no&&k++<20){c=E.move(lv,c,'wait').s;x=E.move(lv,c,d)}if(x.no){bad=1;break}c=x.s}if(!bad)v-=15};must='视线多花'+(L-z)}if(!miss)for(const c of new Set((sp.add||'').replace('P',''))){const q=E.parse(m.map(r=>r.replaceAll(c,'.')));if(!E.solve(q.lv,q.s,15000).path){v+=30;must+=c}}return{v,L,cnt,seen:r.seen,m,must}}
+ if(L<sp.lo)v-=10;let must='';if(!miss&&sp.own){const q=E.parse(m);q.lv.blind=true;const z=E.solve(q.lv,q.s,15000).path?.length??L;v+=3*Math.min(7,L-z);{let c=s,n=0,bad=0;for(const d of E.solve(q.lv,q.s,15000).path||[]){let k=0,x=E.move(lv,c,d);while(x.no&&k++<20){c=E.move(lv,c,'wait').s;x=E.move(lv,c,d)}if(x.no){bad=1;break}c=x.s}if(!bad)v-=15};must='视线多花'+(L-z)}if(!miss&&sp.pal){const f=re=>{const q=E.parse(m.map(r=>r.replace(re,'.')));return E.solve(q.lv,q.s,15000).path||[]};const p0=f(/[5-8]/g),d=L-p0.length;v+=3*Math.min(6,d);must='朋友多花'+d;if(sp.add.includes('P')){const e=L-f(/[1-4]/g).length;v+=3*Math.min(6,e);must+=' cjm多花'+e}}if(!miss)for(const c of new Set((sp.add||'').replace(/[PF]/g,''))){const q=E.parse(m.map(r=>r.replaceAll(c,'.')));if(!E.solve(q.lv,q.s,15000).path){v+=30;must+=c}}return{v,L,cnt,seen:r.seen,m,must}}
 for(const sp of specs.filter(s=>!process.argv[3]||s.n==process.argv[3])){const out=[];for(let t=0;t<12;t++){let g=rnd(sp),b=score(g,sp);const end=Date.now()+1300;let T=0;
  while(Date.now()<end){const n=T>400?(T=0,rnd(sp)):mut(g,sp),c=score(n,sp);T++;if(c.v>=b.v){if(c.v>b.v)T=0;g=n;b=c}}
  if(b.m)out.push(b)}
