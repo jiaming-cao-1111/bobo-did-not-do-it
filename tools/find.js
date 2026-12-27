@@ -12,10 +12,15 @@ function len(m, set, no, cap = 9000) {
 }
 const ev = (t, f) => r => r.ev.some(e => e.t === t && (!f || f(e))), sub = (m, re, c = '.') => m.map(r => r.replace(re, c));
 const moved = f => (lv, s) => { const b = [...s.boxes]; lv[f] = p => !b.includes(p); };
+// 踩上被 CJM 顶住的箱子；far 给了就只算离 CJM 起点(绕着家具走)至少 far 步的那几格，也就是得先把人引过去
+const brace = far => { let D; return (r, l, c, d) => { if (!r.ev.some(e => e.t === 'climb')) return false; const p = E.step(l, E.step(l, c.cat, d), d); if (!c.own.some(o => !o.pal && o.p === p)) return false; return !far || (D ||= walk(l))[p] >= far; }; };
+function walk(l) { const D = { [l.from]: 0 }, q = [l.from]; for (const p of q) for (const d of DIR.slice(0, 4)) { const n = E.step(l, p, d); if (l.wall[n] || l.base[n] || n === l.goal || n in D) continue; D[n] = D[p] + 1; q.push(n); } return D; }
+const start = (l, s) => { l.from = s.own[0].p; };
 const C = {                                        // 条件：返回拿掉之后的最短步数
   连环碎: m => len(m, l => l.nohit = true), 踩箱: m => len(m, 0, ev('climb')), 滑: m => len(m, 0, ev('slide')), 砸扁箱: m => len(m, 0, ev('smash', e => e.box)),
   箱拦人: m => len(m, moved('ghost')), 咖啡拦人: m => len(m, l => l.wade = true), 机器人拦人: m => len(m, l => l.slip = true),
   等: m => len(m, 0, (r, l, c, d) => d === 'wait'), 甩掉: m => len(m, 0, (r, l, c) => r.s.own.some((o, i) => !o.pal && o.at < 0 && c.own[i].at >= 0)),
+  撑: m => len(m, start, brace(), 20000), 引开: m => len(m, start, brace(2), 20000), 引远: m => len(m, start, brace(3), 20000), 引过去: m => len(m, start, brace(4), 20000),
   机器人: m => len(sub(m, /[rlud]/g)), 骑: m => len(m, 0, ev('ride')), 吸: m => len(m, 0, ev('clean')), 弹: m => len(m, 0, ev('startle')), 钻: m => len(m, 0, ev('tunnel')),
   机器人甲: m => len(sub(m, /[rlud]/)), 机器人乙: m => { let k = 0; return len(m.map(r => r.replace(/[rlud]/g, c => k++ === 1 ? '.' : c))); },
 };
@@ -37,6 +42,8 @@ const spec = {
   cjmbox: { h: 4, has: 'C1b', req: ['箱拦人'], skip: 'climb', lo: 11, hi: 22, from: [['.4...G','S..#T.','.bCST.','@..S.S'], ['.b..#.', '@.S1..', '.TSC.G', '...S..']] },
   hitcjm: { h: 5, has: 'Cc1', req: ['连环碎', '甩掉'], pick: 1, gap: [/[1-4]/g, 5], lo: 17, hi: 24 },
   boxcjm: { h: 5, has: 'C1b', req: ['踩箱', '甩掉'], gap: [/[1-4]/g, 5], lo: 14, hi: 22 },
+  lure: { h: 5, has: 'C1b', req: ['撑', '引开', '引远', '引过去'], step: 1, cap: 14000, lo: 18, hi: 28, from: [['......', '.G....', '..CS..', 'S..SS2', '.b..@.'], ['@4#..G', '....S.', '#bCS.T', 'T..S..', '......'], ['.....@', 'TT.Sb.', '.CS..T', 'G.....', '4.S.SS']] },
+  lure7: { h: 5, w: 7, has: 'C1b', req: ['撑', '引开', '引远', '引过去'], step: 1, cap: 14000, lo: 18, hi: 28, from: [['G...T.#', '.SS..b.', 'SSC...S', '@..4T..', '....SS.'], ['@......', 'G.S..SS', '##..#CS', '...S..S', 'T...b1.'], ['..CS#..', '.3b....', 'T..S..S', 'T#..SSS', 'GSST@T.']] },
   cjmbot: { h: 5, has: 'C1r', req: ['机器人拦人'], solid: /[rlud]/, lo: 13, hi: 24 },
   cjmbot2: { h: 5, has: 'C1r', req: ['机器人', '甩掉'], gap: [/[1-4]/g, 5], solid: /[rlud]/, lo: 14, hi: 24 },
   cukepal: { h: 5, has: 'C5v', req: ['弹'], free: [/[5-8]/g, '弹'], lo: 13, hi: 20 },
@@ -59,10 +66,10 @@ function deadRate(m, cap = 5000) {
   const ok = new Set(q); while (q.length) for (const a of rev[q.pop()]) if (!ok.has(a)) { ok.add(a); q.push(a); } return 1 - ok.size / st.length;
 }
 function score(g) {
-  const m = wrap(g), L = len(m); if (!(L > 0 && L < 1e9)) return { v: -99 };
+  const m = wrap(g), L = len(m, 0, 0, sp.cap); if (!(L > 0 && L < 1e9)) return { v: -99 };
   let v = Math.min(L, sp.hi) - 2 * Math.max(0, sp.lo - L) - Math.max(0, L - sp.hi), ok = true; const not = [];
   const need = (n, x, w = 40) => { if (x === Infinity) v += w; else { ok = false; not.push(n + (x < 0 ? '?' : '+' + (x - L))); if (x > 0) v += 2 * Math.min(10, x - L); } };
-  for (const n of sp.req) need(n, C[n](m));
+  for (const n of sp.req) { need(n, C[n](m)); if (sp.step && !ok) break; }   // step：前一条没成就不必试后一条
   if (sp.skip) { const x = len(m, 0, ev(sp.skip)); if (x > 0 && x < 1e9) v += x === L ? 30 : 15; else { ok = false; not.push('离不开' + sp.skip); } }
   if (sp.pick && ok) { const c = choice(m, L); v += 12 * Math.min(2, c.wrong) + 3 * Math.min(8, c.gain); if (!c.wrong || c.gain < 4) { ok = false; not.push('没得选'); } }
   if (sp.free) { const x = C[sp.free[1]](sub(m, sp.free[0])); if (x > 0 && x < 1e9) v += 25; else { ok = false; not.push('没人也要'); } }
