@@ -306,15 +306,9 @@ function cat(x, y, d, t, sq, happy, m = {}) {           // 纯黑德文卷毛猫
     const blink = happy || (t % 3400 < 130 && !m.wide);
     for (const e of [-12, 12]) if (blink) line(EYE, 3.5, () => g.arc(f + e, -46, 6, 3.4, 6));
     else { oval(f + e, -47, 9, 9, EYE, e > 0 ? -.35 : .35); oval(f + e + (side ? 3 : 0) + (m.x || 0), -47 + (m.y || 0), 3.6 + (m.wide || 0), 7, '#0c0a10'); oval(f + e - 2.5, -50.5, 2.3, 2.3, '#fff');
-      if (m.evil) {                              // 邪恶眼神：上眼皮往中间斜着压下来，下眼皮往上挤
-        const s = Math.sign(e), v = m.evil; g.save(); g.beginPath(); g.ellipse(f + e, -47, 10, 10, 0, 0, 7); g.clip();
-        poly(K, [f + e + s * 12, -60], [f + e - s * 12, -60], [f + e - s * 12, -59 + v * 15], [f + e + s * 12, -59 + v * 5]); poly(K, [f + e - 12, -35], [f + e + 12, -35], [f + e + 12, -36 - v * 3.5], [f + e - 12, -36 - v * 3.5]); g.restore();
-        g.globalAlpha = v; line(K3, 2.4, () => { g.moveTo(f + e + s * 10, -54.5); g.lineTo(f + e - s * 8, -46.5); }); g.globalAlpha = 1;
-      }
       if (m.lid) { g.save(); g.beginPath(); g.ellipse(f + e, -47, 10, 10, 0, 0, 7); g.clip(); g.fillStyle = K; g.fillRect(f + e - 11, -58, 22, 21 * m.lid); g.restore(); } }
     poly('#8a7484', [f - 3.5, -38], [f + 3.5, -38], [f, -34.5]);
-    if (m.evil > .5) { line('#b79fb0', 2, () => { g.moveTo(f - 6, -30.5); g.quadraticCurveTo(f + 3, -25.5, f + 11, -34); }); poly('#fff', [f + 4, -29], [f + 7.5, -30.6], [f + 6.4, -25.4]); }   // 歪嘴一笑，露颗尖牙
-    else line('#8a7484', 1.8, () => { g.moveTo(f - 5, -31); g.quadraticCurveTo(f - 2, -28.5, f, -33); g.quadraticCurveTo(f + 2, -28.5, f + 5, -31); });
+    line('#8a7484', 1.8, () => { g.moveTo(f - 5, -31); g.quadraticCurveTo(f - 2, -28.5, f, -33); g.quadraticCurveTo(f + 2, -28.5, f + 5, -31); });
     line('#8a7f94', 1.4, () => { for (const s of [-1, 1]) for (const k of [0, 5]) { g.moveTo(f + s * 10, -34 + k); g.quadraticCurveTo(f + s * 17, -39 + k * 1.6, f + s * 21, -34 + k * 1.4); } });
   } else { curl(K3, [-9, -49], [8, -47], [0, -39]); tail(); }
   g.restore();
