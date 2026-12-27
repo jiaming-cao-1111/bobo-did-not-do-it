@@ -49,7 +49,7 @@ const tease = ({ cat, cup, puddle, line, oval, poly, g, seg, on, now, t, lerp })
 };
 Story.title = (ctx, W, H, t, calm) => stage(ctx, W, H, 100 * LOOP + CARD + t % LOOP, calm, null, k => tease({ ...k, t: t % LOOP, on: (a, b) => t % LOOP >= a && t % LOOP < b, seg: (a, b) => k.ease(k.cl((t % LOOP - a) / (b - a))) }), W < H ? W / 280 : Math.min(W / 440, H / 330), W < H ? 112 : 20);
 const S = {
-  // 一：cjm 放下杯子就走了
+  // 一：CJM 放下杯子就走了
   1: { len: 7.4, marks: [1.9, 4.2], pic: 5.9, play({ cat, owner, cup, arm, seg, say, walk, now, t, lerp }) {
     const inn = walk(.1, 1.6, -280, 46), out = walk(4.3, 5.7, 46, -290), a = t < 4.2 ? inn : out, put = seg(1.7, 2.1), down = seg(2.3, 2.7);
     cat(...SOFA, 'down', now, 0, t < 5.6, t < 5.6 ? {} : { x: 4.6, y: -1, wide: 1.5 });
@@ -108,7 +108,7 @@ const S = {
     if (t > 6.6 && t < 7.6) { g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.font = '46px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.strokeText('！', -112, -30); text('！', -112, -30, 46, '#e5432f'); }
     say('嘿嘿，啵啵——', f[0], -18, 1.6, 3.2); say('CMY 来玩，你自求多福。', -62, -28, 3.4, 5.1); say('我还带了黄瓜！', f[0], -18, 5.3, 6.5);
   }, sound: ({ note, noise, meow }) => [[.1, () => note(76, 1, .2)], [.5, () => note(72, 1.4, .2)], [6.5, () => noise(.1, 400, .2)], [6.65, () => meow(.5, .24)], ...[[1.8, 55], [2.2, 58], [3.4, 60], [5.3, 64]].map(([t, m]) => [t, () => note(m)])] },
-  // 六：隧道没管住它，cjm 决定装监控
+  // 六：隧道没管住它，CJM 决定装监控
   6: { len: 9, marks: [1.1, 3.9, 6], pic: 6.9, play({ cat, owner, tunnel, cup, seg, on, say, jump, now, t, lerp }) {
     cup(154, 20); owner(-22, FLOOR - 14, 'down', now, 0, { x: t > 5.2 ? 1.4 : t > 3.8 ? -1.2 : 0, brow: t > 5.2 ? 2.5 : 0, mouth: t > 5.2 ? '' : 'smile' });
     const go = seg(3.9, 4.7), hop = seg(5.3, 5.5);

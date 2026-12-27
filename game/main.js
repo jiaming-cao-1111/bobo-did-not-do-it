@@ -11,7 +11,7 @@ let dead = false, think = 0, tape = null, stash = null;     // dead 已经走进
 const CHAPTERS = [
   ['初犯', 7, '杯子、水渍、高柜', '第一次作案，手法生疏，但很可爱。'],
   ['惯犯', 6, '纸箱', '所有快递箱均已被列为从犯。'],
-  ['主人回家', 6, 'cjm', 'cjm 开始怀疑人生，也开始怀疑猫。'],
+  ['主人回家', 6, 'CJM', 'CJM 开始怀疑人生，也开始怀疑猫。'],
   ['同伙', 6, '扫地机器人', '机器人什么都没看见，也什么都没说。'],
   ['不速之客', 6, 'CMY、黄瓜', '啵啵被吸秃了一小块，CMY 说下周还来。'],
   ['铁证如山', 6, '猫隧道、全员到齐'],
@@ -61,10 +61,10 @@ function meow() {
 const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch {} };
 
 // ---------- 台词 ----------
-const NO = { wet: '湿的？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在沙发上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', wall: '', owner: '这是人，不是猫爬架。', caught: '挣扎也没用，已经被抱住了。点「撤销」退回去吧。', seen: 'cjm 正盯着呢！躲到高柜后面，就能把人甩掉。' };
+const NO = { wet: '湿的？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在沙发上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', wall: '', owner: '这是人，不是猫爬架。', caught: '挣扎也没用，已经被抱住了。点「撤销」退回去吧。', seen: 'CJM 正盯着呢！躲到高柜后面，就能把人甩掉。' };
 const SMASH = ['它自己掉的。', '是地心引力，不是我。', '本来就放歪了。', '只是帮你检查质量。', '我还没用力呢。'];
-const ENDS = ['cjm 回来时，啵啵睡得很香。', '现场只剩一只无辜的啵啵。', '证据不足，无法起诉啵啵。', '啵啵表示：一直在睡觉。'];
-// cjm 的台词：chase 平时，near 走到啵啵跟前，lost 看不见啵啵，smash 杯子碎了
+const ENDS = ['CJM 回来时，啵啵睡得很香。', '现场只剩一只无辜的啵啵。', '证据不足，无法起诉啵啵。', '啵啵表示：一直在睡觉。'];
+// CJM 的台词：chase 平时，near 走到啵啵跟前，lost 看不见啵啵，smash 杯子碎了
 const TALK = {
   chase: ['今天非抱到你不可！', '啵啵，过来！', '跑什么跑，就抱一下！', '我数三下，三！', '你给我站住！', '小短腿还挺快。', '宝贝，别跑！', '今天这个猫我吸定了！', '有本事别回家吃饭！'],
   near: ['抓到你了吧！', '来，让我抱抱。', '嘿嘿，跑不掉了吧？', '亲一口，就一口！', '别用那种眼神看我。'],
@@ -83,9 +83,9 @@ function speak(kind) {
 }
 function ownerTalk(smashed) {
   if (!s.own.length) return;
-  const pal = s.own.findIndex(o => o.pal), cjm = s.own.findIndex(o => !o.pal);
+  const pal = s.own.findIndex(o => o.pal), CJM = s.own.findIndex(o => !o.pal);
   if (s.caught) { who = pal; return speak('caught'); }
-  if (smashed) { who = cjm >= 0 ? cjm : pal; return speak(cjm >= 0 ? 'smash' : 'palSmash'); }
+  if (smashed) { who = CJM >= 0 ? CJM : pal; return speak(CJM >= 0 ? 'smash' : 'palSmash'); }
   if (hist.length < nextTalk) return;
   who = Math.floor(Math.random() * s.own.length);
   const o = s.own[who], near = Object.keys(Engine.DIRS).some(d => Engine.step(lv, o.p, d) === s.cat);
@@ -170,8 +170,8 @@ function go(d) {
   if (r.ev.some(e => e.box)) say('杯子把纸箱砸扁了！水被吸干，变成一块纸板路。' + (s.cups.length ? '' : '快回沙发装睡！'));
   if (has('soak')) say('纸箱喝饱了，变成一块纸板路。');
   if (has('clean')) { say('机器人把水吸干了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }
-  if (s.own.some((o, i) => !o.pal && o.at >= 0 && hist[hist.length - 1].s.own[i].at < 0) && !has('smash')) say('被 cjm 发现了！绕到高柜后面，就能甩掉。');
-  if (s.own.some((o, i) => !o.pal && o.at < 0 && hist[hist.length - 1].s.own[i].at >= 0) && !has('smash')) { say('甩掉了！cjm 找不到啵啵，愣在原地。'); tone(420, 640, .12, 'sine', .08, .1); }
+  if (s.own.some((o, i) => !o.pal && o.at >= 0 && hist[hist.length - 1].s.own[i].at < 0) && !has('smash')) say('被 CJM 发现了！绕到高柜后面，就能甩掉。');
+  if (s.own.some((o, i) => !o.pal && o.at < 0 && hist[hist.length - 1].s.own[i].at >= 0) && !has('smash')) { say('甩掉了！CJM 找不到啵啵，愣在原地。'); tone(420, 640, .12, 'sine', .08, .1); }
   if (has('caught')) { save.caught = (save.caught || 0) + 1; setTimeout(meow, 200); say('啵啵被 CMY 抱住猛吸，跑不掉了！点「撤销」退一步，或者「重来」。'); }
   hud();
   if (Engine.won(lv, s)) win(); else { ownerTalk(has('smash')); check(); }
@@ -198,7 +198,7 @@ function win() {
     const done = LEVELS.filter(l => save.stars[l.id]), sum = f => done.reduce((a, l) => a + f(l), 0), rest = LEVELS.length - done.length;
     $('wm').textContent = `结案报告：啵啵涉嫌摔碎 ${sum(l => Engine.parse(l.map).lv.total)} 只杯子，留下 ${sum(l => save.stars[l.id])} / ${LEVELS.length * 3} 个爪印，被 CMY 抱走猛吸 ${save.caught || 0} 次。` + (rest ? `还有 ${rest} 起案件没有侦破。` : '全部案件告破。') + '最终结论：不是啵啵干的。'; $('wt').textContent = '本案撤销'; $('next').textContent = '回到选关';
   } : null;
-  if (last) { $('wt').textContent = '最后一只杯子也碎了'; $('wm').textContent = '啵啵又回到了沙发上。这一次，cjm 没有生气，点开了监控录像。'; }
+  if (last) { $('wt').textContent = '最后一只杯子也碎了'; $('wm').textContent = '啵啵又回到了沙发上。这一次，CJM 没有生气，点开了监控录像。'; }
   else if (FIRST.includes(n + 1)) { $('wt').textContent = `「${CHAPTERS[chap(n)][0]}」结案！`; $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + CHAPTERS[chap(n)][3]; }
   save.run = null; store();
   $('next').textContent = last ? '看监控' : !FIRST.includes(n + 1) ? '下一关' : '下一章';
