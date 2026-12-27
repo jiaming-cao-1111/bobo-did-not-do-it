@@ -102,7 +102,7 @@ function walk(lv, s, ev) {
     o.go = !o.go;
     if (o.go) continue;
     const free = q => !lv.wall[q] && !lv.base[q] && q !== lv.goal && !fixed(lv, q) && !(s.boxes.includes(q) && !lv.ghost?.(q))
-      && (lv.wade || !s.wet.includes(q)) && !s.bots.some(b => b.p === q) && s.cat !== q;
+      && (lv.wade || !s.wet.includes(q)) && (lv.slip || !s.bots.some(b => b.p === q)) && s.cat !== q;
     if (o.at === o.p) o.at = -1;
     if (o.at < 0) continue;
     const dx = o.at % lv.w - o.p % lv.w, dy = Math.floor(o.at / lv.w) - Math.floor(o.p / lv.w);

@@ -52,7 +52,7 @@ const EN = {
 '第一只杯子': 'The First Cup', '咖啡放桌上了，应该没事吧？': "I left my coffee on the table. It'll be fine, right?", '跳上电视柜，把杯子一路推下去，再回沙发上装睡。': 'Jump on the TV stand, push the cup all the way off, then go back to the sofa and play asleep.',
 '猫不沾咖啡': 'No Coffee for Cats', '新杯子。这次放在过道旁边。': 'New cup. I put it by the walkway this time.', '杯子碎了会留下一摊咖啡，啵啵绝不踩。': 'A broken cup leaves a coffee puddle, and Bobo never steps in it.',
 '够不着的': 'Out of Reach', '贵的杯子我放高处了，你够不着的。': "The nice cup is up high. You can't reach it.", '杯子放多高，啵啵就要站多高。高柜太高，要先跳上矮柜再上去。': 'Bobo has to stand as high as the cup. Tall cabinets are too high to jump on directly, so hop on a low one first.',
-'步步高': 'Step by Step', '高的也碎了？一定是风。': 'The high one broke too? Must have been the wind.', '一高一矮，两只都要碎。先想好从哪边上去。': 'One high, one low, and both must go. Think about which side to climb first.',
+
 '一石二鸟': 'Two Cups, One Paw', '高的低的各放一只，总有一只能活下来吧？': 'One up high, one down low. Surely one survives?', '跳上高柜，把杯子推下去，看看会砸到什么。': 'Get on the tall cabinet, push the cup off and see what it hits.',
 '差一点点': 'Just Short', '两只杯子隔开放，这下砸不到了。': 'I moved the cups apart. No more double hits.', '低处的杯子离高柜还差一格。': 'The low cup is one tile too far from the tall cabinet.',
 '咖啡杯套装': 'The Coffee Set', '我就加了一个班，回来少了三只杯子。': 'I worked late once and came home three cups short.',
@@ -61,21 +61,22 @@ const EN = {
 '垫脚石': 'Stepping Stone', '纸箱怎么自己会走？': 'Why does the box keep moving by itself?', '先看清楚纸箱要停在哪一格，再动手推。': 'Work out which tile the box has to end on before you push.',
 '纸箱铺路': 'Paved with Cardboard', '谁把纸箱泡烂在走廊里的？': 'Who left a soggy box in the hallway?', '纸箱不光能垫脚，推进咖啡里还能铺成一条路。': 'Boxes are not just steps. Push one into coffee and it becomes a path.',
 '买一送一': 'Buy One, Get One', '最近老熬夜，又买了两个咖啡杯。': 'Too many late nights. I bought two more coffee cups.', '先想好哪一摊咖啡留给纸箱。': 'Decide which puddle to save the box for.',
-'搬家前夜': 'The Night Before Moving', '箱子别动，明天要用。': "Don't touch the boxes, I need them tomorrow.", '从高柜掉下去的杯子，能把纸箱砸成纸板。': 'A cup falling from a tall cabinet can flatten a box.',
+'搬家前夜': 'The Night Before Moving', '箱子别动，明天要用。': "Don't touch the boxes, I need them tomorrow.", 
 'CJM 在家': 'Working from Home', '今天在家办公，我就跟着你，看你怎么推。': "I'm working from home today. I'll follow you around. Just try it.", 'CJM 看得见才会追。躲到高柜后面，头顶冒问号就是甩掉了。啵啵或杯子在红格里时不能推。': 'CJM only follows what CJM can see. Hide behind a tall cabinet: a question mark means you got away. You cannot push while Bobo or the cup is on a red tile.',
 '猫呢': "Where's the Cat?", '开完会一抬头，猫呢？': 'I looked up after my meeting and the cat was gone.', '不急着动的时候，可以按「等一下」，让 CJM 先走。': 'No rush? Tap Wait and let CJM move first.',
 '在家盯猫': 'Cat Watch', '我今天哪儿也不去，就盯着你。': "I'm not going anywhere today. I'm watching you.", 'CJM 会走到最后看见啵啵的地方，也就是虚线圈。把人引开，再绕回来下手。': 'CJM walks to where Bobo was last seen, marked by the dashed circle. Lead CJM away, then circle back.',
-'跟屁虫': 'Shadow', '你去哪儿我去哪儿。': 'Where you go, I go.', '纸箱、家具和咖啡都能挡住 CJM 的路，但只有高柜和落地灯这类大件能挡住视线。': 'Boxes, furniture and coffee all block the way, but only big things like tall cabinets and floor lamps block the view.',
+
 '视线死角': 'Blind Spot', '啵啵，你在柜子后面干嘛？': 'Bobo, what are you doing behind the cabinet?',
-'绕圈子': 'Running in Circles', '别绕了，我头晕。': "Stop circling, I'm getting dizzy.",
+
 '新来的同事': 'New Coworker', '买了扫地机器人，家里终于干净了。': 'I bought a robot vacuum. A clean home at last.', '咖啡挡住路了，就让机器人来吸。地上的浅线是它要走的路线，啵啵走一步它走一步，按「等一下」可以原地等它。': 'Coffee in the way? Let the robot clean it up. The faint line is its route. It moves one step each time Bobo does, and you can tap Wait to stay put.',
-'机器人加班': 'Robot Overtime', '机器人，你怎么老在吸同一块地？': 'Robot, why do you keep cleaning the same spot?', '路被咖啡堵住了？有人会来打扫的。': 'Coffee in the way? Someone will come and clean it up.',
+
 '专车接送': 'Private Ride', '为什么机器人身上有猫毛？': 'Why is there cat hair on the robot?', '跳到机器人背上能搭车，也能借它的高度跳上高柜。按「等一下」原地不动。': 'Hop on the robot for a ride, or use it as a step up to a tall cabinet. Tap Wait to stay put.',
 '等它顶住': 'Backed Up', '机器人怎么老往纸箱上撞？': 'Why does the robot keep bumping into the box?', '推不动的纸箱，才跳得上去。': 'Bobo can only jump on a box that won\'t budge.',
-'配合默契': 'Perfect Teamwork', '你和机器人，什么时候关系这么好了？': 'Since when are you and the robot such good friends?',
+
 '老手艺': 'Old Tricks', '两只杯子又一起碎了，这手法我见过。': "Two cups at once again. I've seen this before.", '还记得「一石二鸟」吗？': 'Remember "Two Cups, One Paw"?',
 '在里面等着': 'Wait in There', 'CMY 怎么发消息说她出不来了？': 'Why is CMY texting me that she is stuck?', '甩不掉她，就别让她出来。': "If you can't shake her off, don't let her out.",
 '此路有咖啡': 'Coffee on the Road', '有 CMY 守着，这两只杯子总安全了吧？': 'CMY is on guard. These two cups must be safe, right?', '咖啡能拦住 CMY，可机器人会来打扫。': 'Coffee can stop CMY, but the robot will come and clean it.',
+'谁先谁后': 'First Things First', '两只杯子，我特意分开放的。': 'Two cups. I kept them apart on purpose.', '先砸哪只？想好再推。': 'Which one goes first? Think before you push.', '推之前先看看，杯子会掉到哪边。': 'Before you push, look where the cup will land.', '帮我顶一下': 'Hold This for Me', '啵啵把箱子推给我，是想让我帮忙搬家？': 'Bobo pushed a box at me. Does it want help moving?', '箱子后面站着人，就推不动了。': "A box won't budge with a person behind it.", '一次机会': 'One Shot', '我就转了个身，两只杯子都没了。': 'I turned around for one second. Both cups are gone.', '顺风车': 'Hitching a Ride', '我盯着猫，谁盯着机器人？': 'I watch the cat. Who watches the robot?', '被逼急了，黄瓜也能救命。': 'In a tight spot, even a cucumber can save you.', '此洞太小': 'Too Small for You', 'CMY 问我，有没有人能钻的隧道。': 'CMY asked me if they make tunnels in human size.',
 '帮我看着点': 'Keep an Eye Out', 'CMY 说她帮我看着杯子。她看的是猫。': 'CMY said she would watch the cups. She watched the cat.',
 '故技重施': 'Up to It Again', '一下碎两只，你还说不是你？': 'Two in one go, and it still was not you?',
 '下午茶派对': 'Tea Party', '客人三点到，杯子都摆好了。': 'Guests at three. The cups are all set out.',
