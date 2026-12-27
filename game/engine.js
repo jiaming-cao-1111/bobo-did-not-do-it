@@ -66,12 +66,14 @@ function move(lv, s0, dir) {
     if (lv.piano.includes(s.cat)) ev.push({ t: 'note', p: s.cat });
   }
   if (won(lv, s)) return { s, ev };
+  const fresh = ev.find(e => e.t === 'smash' && s.wet.includes(e.p))?.p;
   s.bots.forEach((b, i) => {
     if (b.jam) return;
-    const free = q => !lv.wall[q] && !fixed(lv, q) && !owner(s, q) && !lv.base[q] && q !== lv.goal && !s.boxes.includes(q)
+    const free = q => !lv.wall[q] && !fixed(lv, q) && !owner(s, q) && !lv.base[q] && q !== lv.goal && !s.boxes.includes(q) && !(lv.noclean && s.wet.includes(q))
       && !s.bots.some((o, j) => j !== i && o.p === q) && !(s.cat === q && s.ride !== i);
     let q = step(lv, b.p, b.d);
     if (!free(q)) { b.d = BACK[b.d]; q = step(lv, b.p, b.d); if (!free(q)) return; }
+    if (fresh === q) return;                       // 杯子刚砸在它面前，愣一下，下一步再去吸
     b.p = q;
     if (s.ride === i) { s.cat = q; ev.push({ t: 'ride' }); }
     if (s.wet.includes(q)) { drop(s.wet, q); ev.push({ t: 'clean', p: q }); }
@@ -109,7 +111,7 @@ const fixed = (lv, p) => lv.cuke.includes(p) || lv.tun.includes(p);   // 占着�
 function catMove(lv, s, dir, ev) {
   const h = height(lv, s, s.cat), p = step(lv, s.cat, dir), q = step(lv, p, dir);
   if (lv.wall[p]) return 'wall';
-  if (s.wet.includes(p)) return 'wet';
+  if (s.wet.includes(p) && !s.bots.some(b => b.p === p)) return 'wet';   // 站在机器人背上就不怕底下有水
   if (owner(s, p)) return 'owner';
   const go = () => { s.cat = p; s.ride = s.bots.findIndex(b => b.p === p); };
   if (lv.cuke.includes(p)) {                       // 被黄瓜吓到：往反方向弹两格，不行就弹一格
@@ -173,7 +175,7 @@ function catMove(lv, s, dir, ev) {
       const box = s.boxes.includes(q);
       ev.push({ t: 'smash', from: p, p: q, bot, box });
       if (box) { drop(s.boxes, q); s.card.push(q); }   // 纸箱被砸扁，同时吸干水，变成能走的纸板
-      else if (!bot && !s.wet.includes(q)) s.wet.push(q);
+      else if (!s.wet.includes(q)) s.wet.push(q);        // 砸在机器人身上，水也会洒在它那一格
     }
   }
   if (nh > h) ev.push({ t: 'jump', to: nh });
