@@ -9,12 +9,12 @@ let n = 0, lv, s, hist = [], view, t0 = 0, over = false, timer = 0;
 let dead = false, think = 0, tape = null, stash = null;     // dead 已经走进死局；stash 按「重来」之前的那一局
 // 章节：每 6 关一章，每章带来一两样新元素；上一章破够 NEED 案就开放下一章
 const CHAPTERS = [
-  ['初犯', '杯子、水渍、高柜、纸箱', '第一次作案，手法生疏，但很可爱。'],
-  ['惯犯', '扫地机器人', '机器人什么都没看见，也什么都没说。'],
-  ['主人回家', 'cjm、黄瓜', 'cjm 开始怀疑人生，也开始怀疑猫。'],
-  ['不速之客', 'CMY', '啵啵被吸秃了一小块，CMY 说下周还来。'],
-  ['团伙作案', '猫隧道、毛线球', '隧道和毛线球均已被列为从犯。'],
-  ['铁证如山', '全员到齐'],
+  ['初犯', '杯子、水渍、高柜', '第一次作案，手法生疏，但很可爱。'],
+  ['惯犯', '纸箱', '所有快递箱均已被列为从犯。'],
+  ['主人回家', 'cjm', 'cjm 开始怀疑人生，也开始怀疑猫。'],
+  ['同伙', '扫地机器人', '机器人什么都没看见，也什么都没说。'],
+  ['不速之客', 'CMY、黄瓜', '啵啵被吸秃了一小块，CMY 说下周还来。'],
+  ['铁证如山', '猫隧道、全员到齐'],
 ], PER = 6, NEED = 4;
 const solved = c => LEVELS.slice(c * PER, c * PER + PER).filter(l => save.stars[l.id]).length;
 const isOpen = c => !c || solved(c) > 0 || solved(c - 1) >= NEED;
@@ -58,7 +58,7 @@ function meow() {
 const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch {} };
 
 // ---------- 台词 ----------
-const NO = { wet: '湿的？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在沙发上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', yarn: '毛线球卡住了，滚不动。', wall: '', owner: '这是人，不是猫爬架。', caught: '挣扎也没用，已经被抱住了。点「撤销」退回去吧。', seen: 'cjm 正盯着呢！躲到高柜后面，就能把人甩掉。' };
+const NO = { wet: '湿的？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在沙发上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', wall: '', owner: '这是人，不是猫爬架。', caught: '挣扎也没用，已经被抱住了。点「撤销」退回去吧。', seen: 'cjm 正盯着呢！躲到高柜后面，就能把人甩掉。' };
 const SMASH = ['它自己掉的。', '是地心引力，不是我。', '本来就放歪了。', '只是帮你检查质量。', '我还没用力呢。'];
 const ENDS = ['cjm 回来时，啵啵睡得很香。', '现场只剩一只无辜的啵啵。', '证据不足，无法起诉啵啵。', '啵啵表示：一直在睡觉。'];
 // cjm 的台词：chase 平时，near 走到啵啵跟前，lost 看不见啵啵，smash 杯子碎了
@@ -134,7 +134,6 @@ function go(d) {
   if (has('smash')) { crash(); say(SMASH[(hist.length + n) % SMASH.length] + (s.cups.length ? '' : ' 杯子全碎了，快回沙发装睡！')); }
   else if (has('startle')) { tone(500, 1500, .22, 'sawtooth', .1); say('黄瓜！！！啵啵弹飞了。'); }
   else if (has('tunnel')) { tone(220, 700, .14, 'sine', .14); tone(700, 260, .14, 'sine', .14, .14); }
-  else if (has('kick')) { tone(300, 150, .28, 'triangle', .14); }
   else if ((has('jump') || has('climb')) && !has('note')) tone(260, 620, .13, 'sine', .14);
   else if (has('push') || has('soak') || has('slide')) tone(140, 100, .12, 'sawtooth', .07);
   else if (d !== 'wait' && !has('note')) tone(330, 240, .05, 'triangle', .09);
@@ -142,7 +141,6 @@ function go(d) {
   if (r.ev.some(e => e.box)) say('杯子把纸箱砸扁了！水被吸干，变成一块纸板路。' + (s.cups.length ? '' : '快回沙发装睡！'));
   if (has('soak')) say('纸箱喝饱了，变成一块纸板路。');
   if (has('clean')) { say('机器人把水吸干了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }
-  if (has('jam')) { say('机器人被毛线缠住，彻底罢工了。'); tone(180, 60, .5, 'sawtooth', .07, .25); }
   if (s.own.some((o, i) => !o.pal && o.at >= 0 && hist[hist.length - 1].s.own[i].at < 0) && !has('smash')) say('被 cjm 发现了！绕到高柜后面，就能甩掉。');
   if (s.own.some((o, i) => !o.pal && o.at < 0 && hist[hist.length - 1].s.own[i].at >= 0) && !has('smash')) { say('甩掉了！cjm 找不到啵啵，愣在原地。'); tone(420, 640, .12, 'sine', .08, .1); }
   if (has('caught')) { save.caught = (save.caught || 0) + 1; setTimeout(meow, 200); say('啵啵被 CMY 抱住猛吸，跑不掉了！点「撤销」退一步，或者「重来」。'); }

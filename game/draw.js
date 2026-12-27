@@ -155,18 +155,6 @@ function cuke(x, y) {
   for (const [a, b] of [[-17, 5], [-6, 0], [5, 3], [16, 5], [-27, 1], [26, 1]]) oval(a, b, 2, 2, '#c9ecb4');
   line('#1f6b3a', 5, () => { g.moveTo(36, 5); g.lineTo(42, 2); }); g.restore();
 }
-function yarn(x, y, r = 0) {
-  oval(x + 4, y + 16, 25, 9, '#5a2b1a33');
-  line('#8d49b8', 3.5, () => { g.moveTo(x + 14, y + 15); g.bezierCurveTo(x + 30, y + 26, x + 32, y + 8, x + 42, y + 18); });
-  oval(x, y - 6, 25, 25, '#8d49b8'); oval(x - 2, y - 8, 22, 22, '#b06bd8');
-  g.save(); g.translate(x, y - 6); g.rotate(r);
-  line('#d9a9f2', 2.5, () => { for (const k of [-9, 0, 9]) { g.moveTo(-18, k - 4); g.quadraticCurveTo(0, k + 9, 18, k - 4); } });
-  line('#7a3aa5', 2.5, () => { for (const k of [-7, 3]) { g.moveTo(k, -20); g.quadraticCurveTo(k + 12, 0, k, 20); } }); g.restore();
-}
-function tangled(x, y) {
-  line('#b06bd8', 4, () => { for (const k of [-16, -3, 10]) { g.moveTo(x - 38, y - 14 + k * .5); g.quadraticCurveTo(x, y + 6 + k, x + 38, y - 16 + k * .4); } });
-  line('#8d49b8', 4, () => { g.moveTo(x - 24, y - 34); g.quadraticCurveTo(x + 6, y - 14, x + 20, y + 10); g.moveTo(x + 24, y - 34); g.quadraticCurveTo(x - 4, y - 12, x - 18, y + 12); g.moveTo(x + 30, y + 6); g.bezierCurveTo(x + 44, y + 22, x + 30, y + 26, x + 44, y + 30); });
-}
 function tunnel(x, y) {
   oval(x + 4, y + 24, 44, 12, '#5a2b1a33');
   for (const [a, c] of [[43, '#0d6d74'], [38, '#ffca3a'], [32, '#17959b']]) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y - 2, a, a * .98, 0, Math.PI, 0); g.lineTo(x + a, y + 26); g.lineTo(x - a, y + 26); g.closePath(); g.fill(); }
@@ -324,7 +312,7 @@ globalThis.Draw = {
     const slow = ev.some(e => e.t === 'startle' || e.t === 'tunnel');
     const a = ease(cl(v.t / (slow ? 280 : 130))), b = ease(cl((v.t - 70) / 150)), fall = cl(v.t / 300), done = fall >= 1;
     const get = t => ev.find(e => e.t === t), sm = get('smash'), so = get('soak');
-    const st = get('startle'), tn = get('tunnel'), ki = get('kick'), jm = get('jam'), roll = ease(cl(v.t / 280));
+    const st = get('startle'), tn = get('tunnel');
     const mv = get('push') || get('slide');
     g.save(); g.clearRect(0, 0, W, H);
     if (sm && done && v.t < 480 && !v.still) g.translate(Math.sin(v.t) * 4, Math.cos(v.t * 1.3) * 3);
@@ -337,6 +325,17 @@ globalThis.Draw = {
     const wet = p => { const [x, y] = P(p), h = lv.base[p] * L; puddle(x, y - h, sm && sm.p === p && !prev.wet.includes(p) ? cl((v.t - 280) / 160) : 1); };
     const wets = [...s.wet]; for (const e of ev) if ((e.t === 'clean' && b < 1 && prev.wet.includes(e.p)) || (e.t === 'soak' && a < 1)) wets.push(e.p);
     wets.filter(p => !lv.base[p]).forEach(wet);
+    // 机器人的路线：虚线往它要去的方向流动，两头的小圆圈是掉头的地方
+    s.bots.forEach((o, i) => {
+      const { d, ahead, back } = Engine.route(lv, s, i); if (!ahead.length) return;
+      const [x, y] = P(o.p), [ax, ay] = P(ahead[ahead.length - 1]), [bx, by] = P(back.length ? back[back.length - 1] : o.p), [i1, j1] = Engine.DIRS[d], C = '#0f7f88';
+      const path = (c, w, u, q, X, Y) => line(c, w, () => { g.moveTo(u, q); g.lineTo(X, Y); });
+      g.lineCap = 'round'; path('#ffffffb0', 11, bx, by, ax, ay);
+      g.save(); g.setLineDash([12, 12]); g.lineDashOffset = v.still ? 0 : -now / 45; g.globalAlpha = .38; path(C, 5, bx, by, x, y); g.globalAlpha = 1; path(C, 5, x, y, ax, ay); g.restore();
+      for (const [X, Y] of [[ax, ay], [bx, by]]) { oval(X, Y, 11, 11, '#fff'); oval(X, Y, 8, 8, C); oval(X, Y, 3.5, 3.5, '#fff'); }
+      const [nx, ny] = P(ahead[0]), mx = (x + nx) / 2 + i1 * 12, my = (y + ny) / 2 + j1 * 12;      // 下一步往哪边
+      const tri = (k, c) => poly(c, [mx + i1 * k, my + j1 * k], [mx - i1 * k * .7 - j1 * k, my - j1 * k * .7 - i1 * k], [mx - i1 * k * .7 + j1 * k, my - j1 * k * .7 + i1 * k]); tri(20, '#fff'); tri(14, C);
+    });
     // 主人的视线范围
     const near = s.caught ? [] : Engine.reach(lv, s), see = [...new Set([...Engine.sight(lv, s), ...near])];
     const mark = p => { const [x, y] = P(p); box(x - 42, y - 42 - lv.base[p] * L, 84, 84, 10, near.includes(p) ? '#ff5fa270' : '#ff3b2350'); if (near.includes(p)) heart(x, y - lv.base[p] * L + 26, 8, '#ff3f8ecc'); };
@@ -354,9 +353,6 @@ globalThis.Draw = {
     }
     lv.cuke.forEach(p => { const [x, y] = P(p); add(y, 1, () => cuke(x, y)); });
     lv.tun.forEach(p => { const [x, y] = P(p); add(y, 1, () => tunnel(x, y)); });
-    s.yarn.forEach(p => { if (!(ki && ki.p === p)) { const [x, y] = P(p); add(y, 1, () => yarn(x, y)); } });
-    if (ki && !(ki.jam && roll >= 1)) { const [x, y] = P(ki.p), [u, w] = P(ki.from), X = lerp(u, x, roll), Y = lerp(w, y, roll); add(Y, 4, () => yarn(X, Y, (X - u + Y - w) / 25)); }
-    if (jm && !ki && b < 1) { const [x, y] = P(jm.p); add(y, 0, () => yarn(x, y)); }
     const from = (p, k = a) => { const [x, y] = P(p); if (!mv || mv.p !== p) return [x, y]; const [u, w] = P(mv.from); return [lerp(u, x, k), lerp(w, y, k)]; };
     const hb = (st, p) => lv.base[p] || (st.boxes.includes(p) || st.bots.some(o => o.p === p) ? 1 : 0);
     s.boxes.forEach(p => { const [x, y] = mv && mv.t === 'push' ? from(p) : P(p); add(y, 1, () => carton(x, y)); });
@@ -385,7 +381,7 @@ globalThis.Draw = {
       const text = !o.pal && v.bump?.no === 'seen' && now - v.bump.at < 1100 ? '嗯？' : v.who === i ? v.talk : '';
       if (text) add(9999, 1, () => bubble(text, X, Y - 122, W));
     });
-    s.bots.forEach((o, i) => { const [x, y] = P(o.p), [u, w] = P(prev.bots[i].p), X = lerp(u, x, b), Y = lerp(w, y, b); add(Y, 1, () => { robot(X, Y, o.d, o.jam ? 1500 : now); if (o.jam && (prev.bots[i].jam || (ki ? roll : b) >= 1)) tangled(X, Y); }); });
+    s.bots.forEach((o, i) => { const [x, y] = P(o.p), [u, w] = P(prev.bots[i].p), X = lerp(u, x, b), Y = lerp(w, y, b); add(Y, 1, () => robot(X, Y, o.d, now)); });
     {
       const [x0, y0] = P(prev.cat), [x1, y1] = P(v.mid), [x2, y2] = P(s.cat);
       const h0 = hb(prev, prev.cat) * L, h1 = (s.ride >= 0 ? 1 : hb(s, s.cat)) * L;
