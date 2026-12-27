@@ -359,6 +359,7 @@ globalThis.Draw = {
     if (so && a < 1) { const [x, y] = P(so.p), [u, w] = P(so.from); add(lerp(w, y, a), 1, () => carton(lerp(u, x, a), lerp(w, y, a))); }
     if (sm && sm.box && !done) { const [x, y] = P(sm.p); add(y, 1, () => carton(x, y)); }
     s.cups.forEach(p => { const [x, y] = from(p), h = hb(s, p) * L; add(y, 3, () => cup(x, y - h)); });
+    if (sm && sm.hit && !done) { const [x, y] = P(sm.p); add(y, 3, () => cup(x, y - hb(prev, sm.p) * L)); }   // 被砸的那只，等上面的掉下来
     if (sm && !done) {
       const [x, y] = P(sm.p), [u, w] = P(sm.from), h0 = hb(prev, sm.from) * L, h1 = sm.box || sm.bot ? L : lv.base[sm.p] * L, k = fall;
       add(Math.max(y, w), 6, () => cup(lerp(u, x, Math.min(1, k * 1.3)), lerp(w, y, Math.min(1, k * 1.3)) - lerp(h0, h1, k * k) - Math.sin(k * 3.14) * 10, k * 2.4));
@@ -408,9 +409,9 @@ globalThis.Draw = {
     it.sort((p, q) => p[0] - q[0]).forEach(i => i[1]());
     if (sm && done && v.t < 1100 && !v.still) {
       const [x, y0] = P(sm.p), y = y0 - lv.base[sm.p] * L, k = (v.t - 300) / 800;
-      for (let i = 0; i < 12; i++) { const an = i * .53 + sm.p, r = 40 + i * 13 % 50; g.globalAlpha = 1 - k; g.save(); g.translate(x + Math.cos(an) * r * k * 1.6, y - Math.abs(Math.sin(an)) * r * 2 * k + 130 * k * k); g.rotate(i + k * 9); poly(i % 3 ? '#fff' : i % 2 ? '#e5432f' : '#86d3f3', [-6, 4], [6, 3], [0, -7]); g.restore(); }
+      for (let i = 0; i < (sm.hit ? 22 : 12); i++) { const an = i * .53 + sm.p, r = 40 + i * 13 % 50; g.globalAlpha = 1 - k; g.save(); g.translate(x + Math.cos(an) * r * k * 1.6, y - Math.abs(Math.sin(an)) * r * 2 * k + 130 * k * k); g.rotate(i + k * 9); poly(i % 3 ? '#fff' : i % 2 ? '#e5432f' : '#86d3f3', [-6, 4], [6, 3], [0, -7]); g.restore(); }
       g.globalAlpha = 1 - k ** 3; g.font = '46px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.fillStyle = '#e5432f';
-      const tx = Math.max(75, Math.min(W - 75, x)), ty = Math.max(60, y - 50 - k * 24); g.strokeText('哐当！', tx, ty); g.fillText('哐当！', tx, ty); g.globalAlpha = 1;
+      const m = sm.hit ? 125 : 75, tx = Math.max(m, Math.min(W - m, x)), ty = Math.max(60, y - 50 - k * 24); const w = sm.hit ? '哐当哐当！' : '哐当！'; g.strokeText(w, tx, ty); g.fillText(w, tx, ty); g.globalAlpha = 1;
     }
     if (get('note') && v.t < 1500 && !v.still) {      // 琴键上飘出的音符
       const [x, y] = P(s.cat);

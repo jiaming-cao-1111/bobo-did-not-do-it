@@ -37,14 +37,14 @@ function pianoPlay() {
   key = k; const f = 440 * 2 ** ((PENTA[k] - 69) / 12);
   tone(f, f, 1.1, 'triangle', .2, .06); tone(f * 2, f * 2, .5, 'sine', .06, .06);
 }
-function crash() {
+function crash(at = .28) {
   if (save.mute || !ac) return;
-  const t = ac.currentTime + .28, b = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate), d = b.getChannelData(0);
+  const t = ac.currentTime + at, b = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
   const src = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain();
   src.buffer = b; f.type = 'highpass'; f.frequency.value = 2200; a.gain.value = .35;
   src.connect(f).connect(a).connect(ac.destination); src.start(t);
-  [2900, 3700, 4600, 3300].forEach((q, i) => tone(q, q * .97, .25, 'sine', .06, .28 + i * .05));
+  [2900, 3700, 4600, 3300].forEach((q, i) => tone(q, q * .97, .25, 'sine', .06, at + i * .05));
 }
 function meow() {
   if (save.mute || !ac) return;
@@ -131,7 +131,7 @@ function go(d) {
   view = { lv, prev: s, s: r.s, ev: r.ev, mid: leap ? leap.p : d === 'wait' ? s.cat : Engine.step(lv, s.cat, d), dir };
   s = r.s; t0 = performance.now();
   const has = t => r.ev.some(e => e.t === t);
-  if (has('smash')) { crash(); say(SMASH[(hist.length + n) % SMASH.length] + (s.cups.length ? '' : ' 杯子全碎了，快回沙发装睡！')); }
+  if (has('smash')) { const two = r.ev.some(e => e.hit); crash(); if (two) crash(.4); say((two ? '一下碎两只，效率真高。' : SMASH[(hist.length + n) % SMASH.length]) + (s.cups.length ? '' : ' 杯子全碎了，快回沙发装睡！')); }
   else if (has('startle')) { tone(500, 1500, .22, 'sawtooth', .1); say('黄瓜！！！啵啵弹飞了。'); }
   else if (has('tunnel')) { tone(220, 700, .14, 'sine', .14); tone(700, 260, .14, 'sine', .14, .14); }
   else if ((has('jump') || has('climb')) && !has('note')) tone(260, 620, .13, 'sine', .14);

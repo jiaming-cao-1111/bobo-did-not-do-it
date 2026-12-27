@@ -155,16 +155,17 @@ function catMove(lv, s, dir, ev) {
   if (nh - h > 1) return 'high';
   if (s.cups.includes(p)) {
     if (nh !== h) return 'cup';
-    if (lv.wall[q] || s.cups.includes(q) || fixed(lv, q) || owner(s, q)) return 'stuck';
+    const hit = s.cups.includes(q);                       // 下一格也有杯子：从高处掉下去才砸得碎
+    if (lv.wall[q] || (hit && (height(lv, s, q) >= h || lv.nohit)) || fixed(lv, q) || owner(s, q)) return 'stuck';
     if (q === lv.goal) return 'soft';
     const hq = height(lv, s, q), bot = s.bots.some(b => b.p === q), i = s.cups.indexOf(p);
     if (hq > h || (hq === h && s.wet.includes(q))) return 'stuck';
     if (!lv.blind) { const see = sight(lv, s); if (see.includes(s.cat) || see.includes(p)) return 'seen'; }
     if (hq === h && !bot) { s.cups[i] = q; ev.push({ t: 'slide', from: p, p: q }); }
     else {
-      s.cups.splice(i, 1);
+      s.cups.splice(i, 1); if (hit) drop(s.cups, q);        // 两只一起碎
       const box = s.boxes.includes(q);
-      ev.push({ t: 'smash', from: p, p: q, bot, box });
+      ev.push({ t: 'smash', from: p, p: q, bot, box, hit });
       if (box) { drop(s.boxes, q); s.card.push(q); }   // 纸箱被砸扁，同时吸干水，变成能走的纸板
       else if (!lv.nowet && !s.wet.includes(q)) s.wet.push(q);        // 砸在机器人身上，水也会洒在它那一格
     }
