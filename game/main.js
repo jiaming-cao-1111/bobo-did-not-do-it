@@ -1,7 +1,7 @@
 {
 const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let save = { stars: {}, at: 0, mute: false, sense: false, seen: {} };   // sense：咪的第六感，走进死局时提醒；seen：看过片头的章节
+let save = { stars: {}, at: 0, mute: false, sense: false };   // sense：咪的第六感，走进死局时提醒
 try { Object.assign(save, JSON.parse(localStorage.getItem('cat-pusher') || '{}')); } catch {}
 const store = () => { try { localStorage.setItem('cat-pusher', JSON.stringify(save)); } catch {} };
 
@@ -127,12 +127,12 @@ function list(c = page) {
     : `<button class="lock" data-i="${i}" aria-disabled="true" aria-label="第 ${i + 1} 关，还没解锁">${LOCK}</button>`; }).join('');
   picture();
 }
-// 进入一关。每章第一关第一次进去之前，先放这一章的片头；没打完的那局接着打
+// 进入一关。进每章第一关之前，先放这一章的片头；没打完的那局直接接着打
 function enter(i) {
   const c = chap(i), keep = i === n && hist.length && !over;
   const f = () => { show('game'); if (!keep) load(i); else check(); };
-  if (keep || i !== FIRST[c] || save.seen[c]) return f();
-  watch(() => { save.seen[c] = 1; f(); }, c + 1);
+  if (keep || i !== FIRST[c]) return f();
+  watch(f, c + 1);
 }
 const rest = (dir = 'down') => { view = { lv, prev: s, s, ev: [], mid: s.cat, dir, t: 9999 }; t0 = -1e6; };
 
