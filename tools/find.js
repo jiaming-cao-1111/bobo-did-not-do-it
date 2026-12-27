@@ -5,7 +5,8 @@ let seed = +process.argv[3] || 1; const R = () => { seed = (seed * 1664525 + 101
 const DIR = ['right', 'left', 'up', 'down', 'wait'], num = (a, b) => a - b;
 const key = s => s.cat + '|' + [...s.cups].sort(num) + '|' + [...s.boxes].sort(num) + '|' + [...s.wet].sort(num) + '|' + s.bots.map(b => b.p + b.d) + '|' + s.own.map(o => o.p + o.d + o.go + (o.pal ? '' : o.at));
 // 最短步数；no(结果, lv, 走之前的局面, 方向) 为真的那一步不许走。无解 Infinity，太大 -1
-function len(m, set, no, cap = 9000) {
+let CAP = 9000;
+function len(m, set, no, cap = CAP) {
   const { lv, s } = E.parse(m); if (set) set(lv, s); let q = [s], n = 0; const seen = new Set([key(s)]);
   while (q.length) { const next = []; n++; for (const c of q) for (const d of DIR) { const r = E.move(lv, c, d); if (r.no || r.s.caught || (no && no(r, lv, c, d))) continue; if (E.won(lv, r.s)) return n; const k = key(r.s); if (!seen.has(k)) { seen.add(k); next.push(r.s); } } if (seen.size > cap) return -1; q = next; }
   return Infinity;
@@ -15,7 +16,7 @@ const moved = f => (lv, s) => { const b = [...s.boxes]; lv[f] = p => !b.includes
 // 踩上被 CJM 顶住的箱子；far 给了就只算离 CJM 起点(绕着家具走)至少 far 步的那几格，也就是得先把人引过去
 const brace = far => { let D; return (r, l, c, d) => { if (!r.ev.some(e => e.t === 'climb')) return false; const p = E.step(l, E.step(l, c.cat, d), d); if (!c.own.some(o => !o.pal && o.p === p)) return false; return !far || (D ||= walk(l))[p] >= far; }; };
 function walk(l) { const D = { [l.from]: 0 }, q = [l.from]; for (const p of q) for (const d of DIR.slice(0, 4)) { const n = E.step(l, p, d); if (l.wall[n] || l.base[n] || n === l.goal || n in D) continue; D[n] = D[p] + 1; q.push(n); } return D; }
-const start = (l, s) => { l.from = s.own[0].p; };
+const start = (l, s) => { l.from = s.own.find(o => !o.pal).p; };
 const C = {                                        // 条件：返回拿掉之后的最短步数
   连环碎: m => len(m, l => l.nohit = true), 踩箱: m => len(m, 0, ev('climb')), 滑: m => len(m, 0, ev('slide')), 砸扁箱: m => len(m, 0, ev('smash', e => e.box)),
   箱拦人: m => len(m, moved('ghost')), 咖啡拦人: m => len(m, l => l.wade = true), 机器人拦人: m => len(m, l => l.slip = true),
@@ -54,9 +55,16 @@ const spec = {
   hittun: { h: 5, w: 7, has: 'Ccoo', req: ['连环碎', '钻'], pick: 1, lo: 16, hi: 26 },
   hitpal: { h: 5, w: 7, has: 'Cc5', req: ['连环碎'], gap: [/[5-8]/g, 4], pick: 1, lo: 16, hi: 25 },
   cjmbox2: { h: 5, w: 7, has: 'Cc1b', req: ['箱拦人'], skip: 'climb', lo: 14, hi: 26 },
+  // 番外：几种技法扣在一起，去掉哪个都无解
+  x1: { h: 5, has: 'Cc1b', req: ['撑', '连环碎', '引开'], pick: 1, step: 1, cap: 25000, lo: 26, hi: 40, from: [['.....G', '2.....', '.cCS..', '...S..', '.@..b.'], ['.....G', '2..c..', '..SC..', '...S..', '.b..@.'], ['..c..G', '2..S..', '..CS..', '...S..', '.b..@.']] },
+  x2: { h: 5, has: 'CC5b', req: ['箱拦人', '踩箱'], step: 1, cap: 25000, lo: 26, hi: 40 },
+  x3: { h: 5, w: 7, has: 'C15b', req: ['撑', '引开', '引远'], step: 1, gap: [/[5-8]/g, 4], cap: 25000, lo: 24, hi: 40, from: [['.....G.', '2......', '..CS...', '...S...', '.b..@.6'], ['..S#.SG', '4TS#...', '.6S.S..', '.@C....', '#.b....'], ['.....G.', '2......', '..CS...', '..SS...', '.b..@.7']] },
+  x4: { h: 5, w: 7, has: 'CC5r', req: ['咖啡拦人', '骑', '吸'], step: 1, solid: /[rlud]/, cap: 25000, lo: 24, hi: 40, from: [['TG.ST..', '.7.C...', 'S..CS.S', '..T.rS.', '..#.@.S']] },
+  x5: { h: 5, w: 7, has: 'C1boo', req: ['撑', '钻', '引开'], step: 1, cap: 25000, lo: 24, hi: 40, from: [['.....G.', '2.....o', '..CS...', 'o..S...', '.b..@..']] },
+  x6: { h: 5, w: 7, has: 'C5bv', req: ['箱拦人', '弹'], step: 1, cap: 25000, lo: 22, hi: 40 },
   hitcuke: { h: 5, has: 'Ccv', req: ['连环碎', '弹'], lo: 14, hi: 20 },
 };
-const name = process.argv[2], sp = { ...F, ...spec[name] }, SET = '@G' + sp.has;
+const name = process.argv[2], sp = { ...F, ...spec[name] }, SET = '@G' + sp.has; CAP = sp.cap || CAP;
 const rnd = () => { if (sp.from && R() < .8) return sp.from[ri(sp.from.length)].map(r => [...r]); const g = Array.from({ length: sp.h }, () => Array.from({ length: sp.w }, () => { const r = R(); return r < .08 ? '#' : r < .24 ? 'T' : r < .36 ? 'S' : '.'; })); const at = [...Array(sp.w * sp.h).keys()]; for (const c of SET) { const p = at.splice(ri(at.length), 1)[0]; g[p / sp.w | 0][p % sp.w] = c === '1' ? '1234'[ri(4)] : c === '5' ? '5678'[ri(4)] : c === 'r' ? 'rlud'[ri(4)] : c; } return g; };
 const mut = g0 => { const g = g0.map(r => [...r]); for (let k = 1 + ri(3); k--;) { const a = [ri(sp.h), ri(sp.w)], b = [ri(sp.h), ri(sp.w)], A = g[a[0]][a[1]]; if (R() < .5 || !'.T#S'.includes(A)) { g[a[0]][a[1]] = g[b[0]][b[1]]; g[b[0]][b[1]] = A; } else g[a[0]][a[1]] = '..T#S'[ri(5)]; } return g; };
 const wrap = g => ['#'.repeat(sp.w + 2), ...g.map(r => '#' + r.join('') + '#'), '#'.repeat(sp.w + 2)];
@@ -71,7 +79,7 @@ function score(g) {
   const need = (n, x, w = 40) => { if (x === Infinity) v += w; else { ok = false; not.push(n + (x < 0 ? '?' : '+' + (x - L))); if (x > 0) v += 2 * Math.min(10, x - L); } };
   for (const n of sp.req) { need(n, C[n](m)); if (sp.step && !ok) break; }   // step：前一条没成就不必试后一条
   if (sp.skip) { const x = len(m, 0, ev(sp.skip)); if (x > 0 && x < 1e9) v += x === L ? 30 : 15; else { ok = false; not.push('离不开' + sp.skip); } }
-  if (sp.pick && ok) { const c = choice(m, L); v += 12 * Math.min(2, c.wrong) + 3 * Math.min(8, c.gain); if (!c.wrong || c.gain < 4) { ok = false; not.push('没得选'); } }
+  if (sp.pick && !not.length) { const c = choice(m, L); v += 12 * Math.min(2, c.wrong) + 3 * Math.min(8, c.gain); if (!c.wrong || c.gain < 4) { ok = false; not.push('没得选'); } }
   if (sp.free) { const x = C[sp.free[1]](sub(m, sp.free[0])); if (x > 0 && x < 1e9) v += 25; else { ok = false; not.push('没人也要'); } }
   if (sp.gap) { const x = L - len(sub(m, sp.gap[0])); v += 3 * Math.min(sp.gap[1] + 3, x); if (x < sp.gap[1]) { ok = false; not.push('差' + x); } }
   if (sp.nohit && C.连环碎(m) !== L) { v -= 30; ok = false; }

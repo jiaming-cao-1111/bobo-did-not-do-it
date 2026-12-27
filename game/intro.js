@@ -130,6 +130,18 @@ const S = {
     else { const c = jump(5.4, 5.9, 34, 104, 106, 10, 40); cat(...c, t < 5.9 ? 'right' : 'down', now, on(5.9, 6.05) ? .1 : 0, false, { x: t < 5.9 ? 0 : 4.6, wide: 1.5 }); }
     say('小蓝书上说，多给猫准备点玩具，', -22, -34, .2, 2.2); say('猫就不会摔杯子了。', -22, -34, 2.3, 3.9); say('……我还是装个监控吧。', -22, -34, 6.3, 8.8);
   }, sound: ({ note, noise }) => [[4.7, () => noise(.15, 600, .12)], [4.95, () => noise(.12, 900, .12)], [5.9, () => noise(.06, 300, .15)], ...[[.2, 72], [.6, 74], [1, 76], [6.3, 57], [6.8, 60], [7.3, 64], [7.8, 69]].map(([t, m]) => [t, () => note(m)])] },
+  // 番外：旧杯子全碎了，CJM 又买了一箱，一只只摆到最高的地方
+  7: { len: 11.6, marks: [1.5, 2.6, 3.8, 5.4, 7.7], pic: 10.6, play({ g, text, calm, cat, owner, carton, cup, arm, seg, on, say, walk, now, t, lerp }) {
+    const a = walk(4.4, 5.3, 150, -30), PUT = [[236, -64], [198, -64], [96, 20]], see = t > 9.9, hop = see && !calm ? Math.sin(Math.min(1, (t - 9.9) / .3) * Math.PI) * 9 : 0;
+    cat(SOFA[0], SOFA[1] - hop, 'down', now, 0, t < 3, { x: t < 5.4 ? 4.6 : 3.4, y: t < 9.9 ? -1.2 : -2.4, lid: on(5.4, 9.6) ? .35 : 0, wide: see ? 2.4 : .6 });
+    g.save(); g.translate(92, 108); g.scale(.72, .72); carton(0, 0); g.restore();
+    const from = [104, 72]; let hand = null, held = false;
+    PUT.forEach(([x, y], i) => { const s = .5 + i * 1.15, up = seg(s, s + .55), back = seg(s + .7, s + 1.1); if (up >= 1) cup(x, y); if (t >= s && t < s + 1.15) { hand = [lerp(from[0], x - 14, up * (1 - back)), lerp(from[1], y + 2, up * (1 - back))]; held = up < 1; } });
+    owner(a[0], FLOOR - 4 - a[2], t < 4.2 ? 'right' : t < 5.3 ? 'left' : 'down', now, a[1], { reach: t < 4, mouth: 'smile', x: t > 5.3 ? -1.4 : 1, y: t < 4 ? -1.4 : .4 });
+    if (t < 4) { const h = hand || from; if (held) cup(h[0] + 14, h[1]); arm(a[0] + 13, 28 - a[2], ...h); }
+    if (see) { g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.font = '46px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.strokeText('！', SOFA[0] + 18, -34); text('！', SOFA[0] + 18, -34, 46, '#e5432f'); }
+    say('旧的全碎了，我又买了一箱。', a[0], -26, 5.4, 7.4); say('这次放在哪儿，我想了一晚上。', a[0], -26, 7.7, 9.9);
+  }, sound: ({ note, noise, meow }) => [...[1.05, 2.2, 3.35].map(t => [t, () => noise(.05, 1500, .15)]), [10.1, () => meow(.35, .14)], ...[[.3, 60], [1.05, 64], [2.2, 67], [3.35, 72], [5.5, 69], [7.8, 65], [9.9, 84], [10, 88]].map(([t, m]) => [t, () => note(m)])] },
 };
 // titles：[['第一章', '初犯'], …]，由 main.js 的章节表给出
 // 结局的前半段：CJM 问啵啵为什么总摔杯子，想起监控，在手机上翻到第一晚，点开以后接上回忆（story.js 的 end）

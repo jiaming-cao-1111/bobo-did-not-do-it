@@ -16,10 +16,11 @@ const CHAPTERS = [
   ['同伙', 6, '机器人什么都没看见，也什么都没说。'],
   ['不速之客', 8, '啵啵被吸秃了一小块，CMY 说下周还来。'],
   ['铁证如山', 9],
+  ['又不是啵啵干的', 5, '一箱杯子，一只不剩。CJM 终于买了保温杯。'],   // 番外：主线结束以后的难关
 ];
-const NTH = c => ['第一章', '第二章', '第三章', '第四章', '第五章', '第六章'][c];
+const NTH = c => ['第一章', '第二章', '第三章', '第四章', '第五章', '第六章', '番外'][c];
 const FIRST = CHAPTERS.map((_, c) => CHAPTERS.slice(0, c).reduce((a, q) => a + q[1], 0));   // 每章第一关的序号
-const chap = i => FIRST.findLastIndex(f => f <= i), LAST = LEVELS.length - 1;
+const chap = i => FIRST.findLastIndex(f => f <= i), EXTRA = FIRST[CHAPTERS.length - 1], LAST = EXTRA - 1;   // LAST 主线最后一关，过了就放结局；EXTRA 番外第一关
 const isOpen = i => save.all || !i || !!save.stars[LEVELS[i].id] || !!save.stars[LEVELS[i - 1].id];      // 过了前一关才开下一关
 const todo = () => Math.max(0, LEVELS.findIndex((l, i) => isOpen(i) && !save.stars[l.id]));
 // 爪印：不用走最短路。多走四分之一以内三个，多走四分之三以内两个
@@ -146,11 +147,11 @@ function hud() {
 }
 // ---------- 三个画面：标题、选关、游戏 ----------
 let scene = '', page = 0;
-function show(x) {
+function show(x, i = n) {
   scene = document.body.dataset.scene = x; scrollTo(0, 0);
   if (x !== 'game') { clearTimeout(timer); clearTimeout(think); hush(); }
   if (x === 'title') { put('start', Object.keys(save.stars).length || hist.length ? ['继续第 {0} 关', (over ? todo() : n) + 1] : '开始'); $('start').focus({ preventScroll: true }); }
-  if (x === 'map') { list(chap(n)); $('levels').querySelector('[aria-current=true]')?.focus({ preventScroll: true }); }
+  if (x === 'map') { list(chap(i)); ($('levels').querySelector('[aria-current=true]') || $('levels').firstChild).focus({ preventScroll: true }); }
   if (x === 'game') { fit(); cv.focus({ preventScroll: true }); }
 }
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>';
@@ -164,7 +165,7 @@ function list(c = page) {
   $('cname').textContent = `${tr(NTH(c))}${LANG === 'en' ? ': ' : ' '}${tr(ok ? name : '？？？')}`; put('msay');
   put('cinfo', ok ? '' : '先把上一章破完');
   put('cpaws', ok ? ['爪印 {0} / {1}', all.reduce((a, l) => a + (save.stars[l.id] || 0), 0), count * 3] : '');
-  $('prev').disabled = !c; $('foll').disabled = c === CHAPTERS.length - 1; $('film').disabled = !ok; $('tape').hidden = c !== CHAPTERS.length - 1 || !save.stars[LEVELS[LAST].id];
+  $('prev').disabled = !c; $('foll').disabled = c === CHAPTERS.length - 1; $('film').disabled = !ok; $('tape').hidden = c !== chap(LAST) || !save.stars[LEVELS[LAST].id];
   $('levels').innerHTML = all.map((l, k) => { const i = at + k; return isOpen(i)
     ? `<button data-i="${i}" aria-current="${i === now}" aria-label="${tr('第 {0} 关 {1}，{2} 个爪印', i + 1, l.name, save.stars[l.id] || 0)}">${i + 1}<span class="paws">${paws(save.stars[l.id] || 0)}</span></button>`
     : `<button class="lock" data-i="${i}" aria-disabled="true" aria-label="${tr('第 {0} 关，还没解锁', i + 1)}">${LOCK}</button>`; }).join('');
@@ -243,13 +244,13 @@ function win() {
   const tally = ['摔碎 {0} 只杯子，走了 {1} 步。', lv.total, k];
   put('wm', tally, k <= b ? '一步都没浪费。' : st === 3 ? '干净利落。' : ['{0} 步以内就有三个爪印。', three(b)], ENDS[n % ENDS.length]);
   tape = last ? () => {                         // 最后一关：先看监控，看完才出结案报告
-    const done = LEVELS.filter(l => save.stars[l.id]), sum = f => done.reduce((a, l) => a + f(l), 0), rest = LEVELS.length - done.length;
-    put('wm', ['结案报告：啵啵涉嫌摔碎 {0} 只杯子，留下 {1} / {2} 个爪印，被 CMY 抱走猛吸 {3} 次。', sum(l => Engine.parse(l.map).lv.total), sum(l => save.stars[l.id]), LEVELS.length * 3, save.caught || 0], rest ? ['还有 {0} 起案件没有侦破。', rest] : '全部案件告破。', '最终结论：不是啵啵干的。'); put('wt', '本案撤销'); put('next', '回到选关');
+    const main = LEVELS.slice(0, EXTRA), done = main.filter(l => save.stars[l.id]), sum = f => done.reduce((a, l) => a + f(l), 0), rest = main.length - done.length;
+    put('wm', ['结案报告：啵啵涉嫌摔碎 {0} 只杯子，留下 {1} / {2} 个爪印，被 CMY 抱走猛吸 {3} 次。', sum(l => Engine.parse(l.map).lv.total), sum(l => save.stars[l.id]), main.length * 3, save.caught || 0], rest ? ['还有 {0} 起案件没有侦破。', rest] : '全部案件告破。', '最终结论：不是啵啵干的。'); put('wt', '本案撤销'); put('next', '看番外');
   } : null;
   if (last) { put('wt', '最后一只杯子也碎了'); put('wm', '啵啵跑回沙发，闭上眼睛装睡。CJM 的脚步声越来越近了……'); }
-  else if (FIRST.includes(n + 1)) { put('wt', ['「{0}」结案！', CHAPTERS[chap(n)][0]]); put('wm', tally, CHAPTERS[chap(n)][2]); }
+  else if (FIRST.includes(n + 1) || n === LEVELS.length - 1) { put('wt', ['「{0}」结案！', CHAPTERS[chap(n)][0]]); put('wm', tally, CHAPTERS[chap(n)][2]); }
   save.run = null; store();
-  put('next', last ? '接着看' : !FIRST.includes(n + 1) ? '下一关' : '下一章');
+  put('next', last ? '接着看' : n === LEVELS.length - 1 ? '回到选关' : !FIRST.includes(n + 1) ? '下一关' : '下一章');
   view.happy = true; timer = setTimeout(() => { meow(); $('win').hidden = false; $('next').focus({ preventScroll: true }); }, 650);
 }
 function undo() {
@@ -267,7 +268,7 @@ function hint() {
 
 // 通关后的揭晓；看完或跳过都回到原来的画面
 const watch = (done, reel = 'end') => { hush(); Story.play({ reel, ac: save.mute ? null : ac, done }); };
-const next = () => { if (tape) { const report = tape; tape = null; return watch(() => { report(); $('next').focus({ preventScroll: true }); }); } n === LAST ? show('map') : enter(n + 1); };
+const next = () => { if (tape) { const report = tape; tape = null; return watch(() => { report(); $('next').focus({ preventScroll: true }); }); } n === LAST ? show('map', EXTRA) : n === LEVELS.length - 1 ? show('map') : enter(n + 1); };
 for (const [id, f] of Object.entries({ undo, reset, wait: () => go('wait'), hint, again: () => load(n), next, start: () => enter(over ? todo() : n), pick: () => show('map'), tomap: () => show('map'), tomap2: () => show('map'), home: () => show('title'),
   prev: () => list(page - 1), foll: () => list(page + 1), film: () => watch(() => $('film').focus({ preventScroll: true }), page + 1), tape: () => watch(() => $('tape').focus({ preventScroll: true })) })) $(id).addEventListener('click', () => { wake(); f(); });
 $('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; wake(); const i = +b.dataset.i;
