@@ -117,7 +117,7 @@ function load(i) {
   clearTimeout(timer); clearTimeout(think); dead = false; stash = tape = null;
   n = i; save.at = LEVELS[i].id; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; talk = ''; nextTalk = 2;
   $('win').hidden = true; $('name').textContent = `第 ${i + 1} 关：${LEVELS[i].name}`; $('note').textContent = LEVELS[i].note;
-  $('wait').hidden = !Engine.ticks(s); say((i ? '' : matchMedia('(pointer: coarse)').matches ? '手指在房间里滑动，啵啵就会走。' : '用方向键移动啵啵。') + (LEVELS[i].fresh ? `新登场：${LEVELS[i].fresh}。` : '') + (LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。'));
+  $('wait').hidden = !Engine.ticks(s); say((i ? '' : matchMedia('(pointer: coarse)').matches ? '手指在房间里滑动，啵啵就会走。' : '用方向键移动啵啵。') + (LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。'));
   rest(); hud(); list(); fit();
 }
 function go(d) {
