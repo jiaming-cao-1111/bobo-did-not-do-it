@@ -2,12 +2,12 @@
 {
 const CARD = 1.7, FLOOR = 100;                   // 章名停留的时间；站在地上的人和猫的 y
 // 客厅的一角：左边沙发，右边一矮一高两个柜子
-function stage(ctx, W, H, T, calm, title, play, z = Math.min(W / 470, H / 264), cx = 20) {
+function stage(ctx, W, H, T, calm, title, play, z = Math.min(W / 470, H / 264), cx = 20, cam) {
   const K = Draw.kit(ctx), g = ctx, { box, oval, poly, line, bed, ease, cl, lerp } = K, t = T - CARD;
   const text = (s, x, y, size, c) => { g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; g.textAlign = 'center'; g.fillStyle = c; g.fillText(s, x, y); };
   const seg = (a, b) => ease(cl((t - a) / (b - a))), on = (a, b) => t >= a && t < b, now = calm ? 1000 : T * 1000;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#c3bab0'; g.fillRect(0, 0, W, H);
-  g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-cx, -8);
+  g.translate(W / 2, H / 2); const [zoom, camX, camY] = cam ? cam(seg) : [1, cx, 8]; g.scale(z * zoom, z * zoom); g.translate(-camX, -camY);
   g.fillStyle = '#c3bab0'; g.fillRect(-700, -800, 1400, 870); g.fillStyle = '#f7f4ee'; g.fillRect(-700, 62, 1400, 9);
   g.fillStyle = '#c9a98d'; g.fillRect(-700, 71, 1400, 800); g.fillStyle = '#b08d6d'; for (let n = 0; n < 16; n++) g.fillRect(-700, 71 + n * 26 + n * n, 1400, 2);
   box(-196, -190, 226, 150, 3, '#ebe6df'); const s = g.createLinearGradient(0, -184, 0, -46); s.addColorStop(0, '#bfe0ee'); s.addColorStop(1, '#f4f8ee'); g.fillStyle = s; g.fillRect(-190, -184, 214, 138); g.save(); g.beginPath(); g.rect(-190, -184, 214, 138); g.clip();
@@ -50,17 +50,17 @@ const tease = ({ cat, cup, puddle, line, oval, poly, g, seg, on, now, t, lerp })
 Story.title = (ctx, W, H, t, calm) => stage(ctx, W, H, 100 * LOOP + CARD + t % LOOP, calm, null, k => tease({ ...k, t: t % LOOP, on: (a, b) => t % LOOP >= a && t % LOOP < b, seg: (a, b) => k.ease(k.cl((t % LOOP - a) / (b - a))) }), W < H ? W / 280 : Math.min(W / 440, H / 330), W < H ? 112 : 20);
 const S = {
   // 一：CJM 放下杯子就走了
-  1: { len: 7.4, marks: [1.9, 4.2], pic: 5.9, play({ cat, owner, cup, arm, seg, say, walk, now, t, lerp }) {
+  1: { len: 10.4, marks: [1.9, 4.2, 5.6, 7.1], pic: 6.4, cam: seg => { const k = seg(6.9, 8.2); return [1 + k * 1.35, 20 - k * 172, 8 + k * 10]; }, play({ cat, owner, cup, arm, seg, say, walk, now, t, lerp }) {
     const inn = walk(.1, 1.6, -280, 46), out = walk(4.3, 5.7, 46, -290), a = t < 4.2 ? inn : out, put = seg(1.7, 2.1), down = seg(2.3, 2.7);
-    cat(...SOFA, 'down', now, 0, t < 5.6, t < 5.6 ? {} : { x: 4.6, y: -1, wide: 1.5 });
+    cat(...SOFA, 'down', now, 0, t < 5.6, t < 5.6 ? {} : { x: 4.6 * (1 - seg(7.1, 7.5)), y: -1 + seg(7.1, 7.5), wide: 1.5 - seg(7.4, 7.9) * 2.4, evil: seg(7.4, 8) });
     if (put >= 1) cup(100, 20);
-    owner(a[0], FLOOR - a[2], t < 4.2 ? 'right' : 'left', now, a[1], { reach: t < 2.7, mouth: 'smile' });
+    if (t < 5.7) owner(a[0], FLOOR - a[2], t < 4.2 ? 'right' : 'left', now, a[1], { reach: t < 2.7, mouth: 'smile' });
     if (t < 2.7) {                               // 端着杯子走过来，放到桌上，再把手收回来
       const cx = lerp(a[0] + 44, 100, put), cy = lerp(48 - a[2], 20, put); if (put < 1) cup(cx, cy);
       arm(a[0] + 13, 32 - a[2], lerp(cx - 19, a[0] + 27, down), lerp(cy - 6, 74, down));
     }
     say('杯子放桌上了，应该没事吧？', a[0], -20, 2.2, 4.2);
-  }, sound: ({ note, noise }) => [[2.1, () => noise(.05, 1500, .15)], ...[[.2, 72], [.6, 76], [1, 79], [5.6, 60], [5.9, 63]].map(([t, m]) => [t, () => note(m)])] },
+  }, sound: ({ note, noise, meow }) => [[2.1, () => noise(.05, 1500, .15)], [7.4, () => { note(45, 1.6, .22); note(51, 1.6, .16); }], [8.2, () => { note(44, 2, .22); note(50, 2, .16); }], [8.9, () => meow(.45, .12)], ...[[.2, 72], [.6, 76], [1, 79], [5.6, 60], [5.9, 63]].map(([t, m]) => [t, () => note(m)])] },
   // 二：快递到了
   2: { len: 7.6, marks: [1.9, 4.2], pic: 6.6, play({ cat, owner, carton, cup, arm, g, seg, on, say, walk, jump, now, t, lerp }) {
     const inn = walk(.1, 1.6, -280, -30), out = walk(4.3, 5.4, -30, -290), a = t < 4.2 ? inn : out, put = seg(1.7, 2.3), up = seg(2.4, 2.9), bow = put * (1 - up), bx = a[0] + lerp(40, 52, put), by = lerp(62 - a[2], 92, put);
@@ -122,6 +122,6 @@ const S = {
 Story.addIntros = titles => titles.forEach((title, i) => {
   const s = S[i + 1]; if (!s) return;
   Story.reels[i + 1] = { name: title.join(' '), end: s.len + CARD, marks: [CARD + .4, ...s.marks.map(m => m + CARD)], caps: [], pic: s.pic + CARD,
-    draw: (ctx, W, H, T, calm) => stage(ctx, W, H, T, calm, title, s.play), sound: au => [[.1, () => { au.note(60, 1); au.note(67, 1); }], ...s.sound(au).map(([t, f]) => [t + CARD, f])] };
+    draw: (ctx, W, H, T, calm) => stage(ctx, W, H, T, calm, title, s.play, undefined, undefined, s.cam), sound: au => [[.1, () => { au.note(60, 1); au.note(67, 1); }], ...s.sound(au).map(([t, f]) => [t + CARD, f])] };
 });
 }
