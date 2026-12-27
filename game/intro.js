@@ -111,13 +111,15 @@ const S = {
     say('嘿嘿，啵啵——', f[0], -18, 1.6, 3.2); say('CMY 来玩，你自求多福。', -62, -28, 3.4, 5.1); say('我还带了黄瓜！', f[0], -18, 5.3, 6.5);
   }, sound: ({ note, noise, meow }) => [[.1, () => note(76, 1, .2)], [.5, () => note(72, 1.4, .2)], [6.5, () => noise(.1, 400, .2)], [6.65, () => meow(.5, .24)], ...[[1.8, 55], [2.2, 58], [3.4, 60], [5.3, 64]].map(([t, m]) => [t, () => note(m)])] },
   // 六：隧道没管住它，CJM 决定装监控
-  6: { len: 9, marks: [1.1, 3.9, 6], pic: 6.9, play({ cat, owner, tunnel, cup, seg, on, say, jump, now, t, lerp }) {
+  6: { len: 9, marks: [1.1, 3.9, 6], pic: 6.9, play({ g, cat, owner, tunnel, cup, seg, on, say, jump, now, t, lerp }) {
     cup(154, 20); owner(-22, FLOOR - 14, 'down', now, 0, { x: t > 5.2 ? 1.4 : t > 3.8 ? -1.2 : 0, brow: t > 5.2 ? 2.5 : 0, mouth: t > 5.2 ? '' : 'smile' });
-    const go = seg(3.9, 4.7), hop = seg(5.3, 5.5);
-    if (t < 4.7) cat(lerp(SOFA[0], -98, go), lerp(SOFA[1], 104, go), go > 0 ? 'right' : 'down', now, go * .35, false, { x: go ? 0 : 3.5 });
-    tunnel(-86, 106);
-    if (t >= 4.9) { const c = t < 5.4 ? [46, 106] : jump(5.4, 5.9, 46, 106, 106, 10, 40); if (t < 5.4) { cat(...c, 'right', now, (1 - seg(4.9, 5.2)) * .4, false, {}); tunnel(34, 106); } else { tunnel(34, 106); cat(...c, t < 5.9 ? 'right' : 'down', now, on(5.9, 6.05) ? .1 : 0, false, { x: t < 5.9 ? 0 : 4.6, wide: 1.5 }); } } else tunnel(34, 106);
-    say('给你买了条隧道，', -22, -34, .3, 2); say('别再惦记杯子了。', -22, -34, 2.1, 3.8); say('……我还是装个监控吧。', -22, -34, 6.3, 8.8);
+    const go = seg(3.9, 4.7);
+    const at = (x, y, k, dir, mood) => { if (k <= 0) return; g.save(); g.translate(x, y); g.scale(k, k); cat(0, 0, dir, now, 0, false, mood); g.restore(); };   // k：钻进洞口时缩小，冒出来时变大
+    tunnel(-86, 106); tunnel(34, 106);
+    if (t < 4.8) at(lerp(SOFA[0], -86, go), lerp(SOFA[1], 104, go), 1 - seg(4.4, 4.75), go > 0 ? 'right' : 'down', { x: go ? 0 : 3.5 });
+    else if (t < 5.4) at(34, 104, seg(4.95, 5.25), 'right', {});
+    else { const c = jump(5.4, 5.9, 34, 104, 106, 10, 40); cat(...c, t < 5.9 ? 'right' : 'down', now, on(5.9, 6.05) ? .1 : 0, false, { x: t < 5.9 ? 0 : 4.6, wide: 1.5 }); }
+    say('小蓝书上说，多给猫准备点玩具，', -22, -34, .2, 2.2); say('猫就不会摔杯子了。', -22, -34, 2.3, 3.9); say('……我还是装个监控吧。', -22, -34, 6.3, 8.8);
   }, sound: ({ note, noise }) => [[4.7, () => noise(.15, 600, .12)], [4.95, () => noise(.12, 900, .12)], [5.9, () => noise(.06, 300, .15)], ...[[.2, 72], [.6, 74], [1, 76], [6.3, 57], [6.8, 60], [7.3, 64], [7.8, 69]].map(([t, m]) => [t, () => note(m)])] },
 };
 // titles：[['第一章', '初犯'], …]，由 main.js 的章节表给出

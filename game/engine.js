@@ -1,7 +1,7 @@
 // 游戏规则（不含画面）。页面、提示功能和关卡验证脚本共用这一份。
 // 地图字符：# 墙/高家具  . 地板  T 矮桌(高1)  S 高柜(高2)  G 猫窝
 //          c 矮桌上的杯子  C 高柜上的杯子  b 纸箱  @ 猫  r l u d 扫地机器人(朝向)
-//          v 黄瓜(吓得往后弹两格)  o 猫隧道口(每关正好两个)
+//          v 黄瓜(吓得往后弹两格)  o 猫隧道口(每关正好两个；走进去到另一头，在洞口等一下也会钻过去)
 //          k 白色电钢琴  K 琴上的杯子(规则和矮桌完全一样，只是踩上去会响)
 //          1 2 3 4 跟着猫走的主人(开局朝右/左/上/下)
 //          5 6 7 8 来做客的朋友：不管杯子，走到猫旁边就抱走(高柜上够不着)
@@ -53,6 +53,7 @@ const spot = (lv, o, cat) => Object.keys(DIRS).some(d => { for (let p = step(lv,
 // 朋友伸手够得到的格子：上下左右，高柜除外
 const reach = (lv, s) => s.own.filter(o => o.pal).flatMap(o => Object.keys(DIRS).map(d => step(lv, o.p, d))).filter(p => !lv.wall[p] && lv.base[p] < 2);
 const ticks = s => s.own.length > 0 || s.bots.length > 0;   // 有东西会自己动，等一下才有意义
+const idle = (lv, s) => ticks(s) || lv.tun.includes(s.cat);   // 现在能不能「等一下」：站在隧道口也行，会钻到另一头
 const drop = (a, v) => { const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); };
 
 // 第 i 个机器人能不能开进 q
@@ -73,6 +74,8 @@ function move(lv, s0, dir) {
     const no = catMove(lv, s, dir, ev);
     if (no) return { no };
     if (lv.piano.includes(s.cat)) ev.push({ t: 'note', p: s.cat });
+  } else if (lv.tun.includes(s.cat)) {             // 在隧道口停一下，就钻到另一头
+    const from = s.cat; s.cat = lv.tun.find(x => x !== from); ev.push({ t: 'tunnel', from, p: s.cat });
   }
   if (won(lv, s)) return { s, ev };
   const fresh = ev.find(e => e.t === 'smash' && s.wet.includes(e.p))?.p;
@@ -200,7 +203,7 @@ const key = s => s.cat + '|' + [...s.cups].sort(num) + '|' + [...s.boxes].sort(n
 // 广度优先搜索：返回最短解 {path, seen}；无解 path 为 null；超过上限 capped 为 true
 function solve(lv, s0, cap = 200000) {
   const seen = new Set([key(s0)]), dirs = ['right', 'left', 'up', 'down'];
-  if (ticks(s0)) dirs.push('wait');
+  if (ticks(s0) || lv.tun.length) dirs.push('wait');
   let q = [{ s: s0 }];
   const back = n => { const r = []; while (n.d) { r.push(n.d); n = n.up; } return r.reverse(); };
   while (q.length) {
@@ -219,5 +222,5 @@ function solve(lv, s0, cap = 200000) {
   }
   return { path: null, seen: seen.size };
 }
-globalThis.Engine = { DIRS, parse, move, solve, won, height, step, sight, reach, loom, ticks, route };
+globalThis.Engine = { DIRS, parse, move, solve, won, height, step, sight, reach, loom, ticks, idle, route };
 }

@@ -146,11 +146,12 @@ function load(i) {
   clearTimeout(timer); clearTimeout(think); dead = false; stash = tape = null;
   n = i; save.at = LEVELS[i].id; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; talk = ''; nextTalk = 2;
   $('win').hidden = true; $('name').textContent = `第 ${i + 1} 关：${LEVELS[i].name}`; $('note').textContent = LEVELS[i].note;
-  $('wait').hidden = !Engine.ticks(s); say((i ? '' : matchMedia('(pointer: coarse)').matches ? '手指在房间里滑动，啵啵就会走。' : '用方向键移动啵啵。') + (LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。'));
+  $('wait').hidden = !Engine.ticks(s) && !lv.tun.length; say((i ? '' : matchMedia('(pointer: coarse)').matches ? '手指在房间里滑动，啵啵就会走。' : '用方向键移动啵啵。') + (LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。'));
   rest(); hud(); fit();
 }
 function go(d) {
-  if (over || (d === 'wait' && !Engine.ticks(s))) return;
+  if (over) return;
+  if (d === 'wait' && !Engine.idle(lv, s)) { if (lv.tun.length) say('站在隧道口停一下，才能钻到另一头。'); return; }
   const r = Engine.move(lv, s, d), dir = d === 'wait' ? view.dir : d;
   if (r.no) {
     rest(dir); view.bump = { d, no: r.no, at: performance.now() }; if (NO[r.no]) say(NO[r.no]); tone(160, 90, .1, 'triangle', .2); return;
@@ -162,7 +163,7 @@ function go(d) {
   const has = t => r.ev.some(e => e.t === t);
   if (has('smash')) { const two = r.ev.some(e => e.hit); crash(); if (two) crash(.4); say((two ? '一下碎两只，效率真高。' : SMASH[(hist.length + n) % SMASH.length]) + (s.cups.length ? '' : ' 杯子全碎了，快回沙发装睡！')); }
   else if (has('startle')) { tone(500, 1500, .22, 'sawtooth', .1); say('黄瓜！！！啵啵弹飞了。'); }
-  else if (has('tunnel')) { tone(220, 700, .14, 'sine', .14); tone(700, 260, .14, 'sine', .14, .14); }
+  else if (has('tunnel')) { tone(220, 700, .14, 'sine', .14); tone(700, 260, .14, 'sine', .14, .36); }
   else if ((has('jump') || has('climb')) && !has('note')) tone(260, 620, .13, 'sine', .14);
   else if (has('push') || has('soak') || has('slide')) tone(140, 100, .12, 'sawtooth', .07);
   else if (d !== 'wait' && !has('note')) tone(330, 240, .05, 'triangle', .09);
@@ -260,7 +261,7 @@ cv.addEventListener('pointerup', e => {
   if (Math.hypot(x, y) < 18) {               // 点一下：朝点的方向走一步
     const r = cv.getBoundingClientRect(), k = Draw.size(lv)[0] / r.width, [cx, cy] = Draw.pos(lv, s.cat);
     x = (e.clientX - r.left) * k - cx; y = (e.clientY - r.top) * k - (cy - Engine.height(lv, s, s.cat) * 30 - 10);
-    if (Math.hypot(x, y) < 34) { if (Engine.ticks(s)) go('wait'); else meow(); return; }
+    if (Math.hypot(x, y) < 34) { if (Engine.idle(lv, s)) go('wait'); else meow(); return; }
   }
   go(lean(x, y));
 });

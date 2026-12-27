@@ -156,10 +156,17 @@ function cuke(x, y) {
   for (const [a, b] of [[-17, 5], [-6, 0], [5, 3], [16, 5], [-27, 1], [26, 1]]) oval(a, b, 2, 2, '#c9ecb4');
   line('#1f6b3a', 5, () => { g.moveTo(36, 5); g.lineTo(42, 2); }); g.restore();
 }
-function tunnel(x, y) {
-  oval(x + 4, y + 24, 44, 12, '#5a2b1a33');
-  for (const [a, c] of [[43, '#0d6d74'], [38, '#ffca3a'], [32, '#17959b']]) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y - 2, a, a * .98, 0, Math.PI, 0); g.lineTo(x + a, y + 26); g.lineTo(x - a, y + 26); g.closePath(); g.fill(); }
-  g.fillStyle = '#132a33'; g.beginPath(); g.ellipse(x, y, 25, 25, 0, Math.PI, 0); g.lineTo(x + 25, y + 26); g.lineTo(x - 25, y + 26); g.closePath(); g.fill();
+function tunnel(x, y) {                        // 布做的猫隧道：正面一个圆洞口，一圈圈的布筒往后伸，洞口挂着毛球
+  oval(x + 7, y + 29, 43, 10, '#5a2b1a3a');
+  for (let i = 7; i > 0; i--) {                // 布筒：从最远那圈画到最近，青黄相间，中间一道钢圈的褶
+    const X = x + i * 2.6, Y = y - 5 - i * 5.6, r = 38 - i * 1.3;
+    oval(X, Y, r, r * .95, i % 2 ? '#1a9aa0' : '#f2b93a'); g.strokeStyle = i % 2 ? '#0f747a' : '#cf9322'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y, r - 1, r * .95 - 1, 0, 3.3, 6.2); g.stroke();
+  }
+  oval(x, y - 5, 40, 38, '#0d6d74'); oval(x, y - 5, 37.5, 35.5, '#ffca3a'); oval(x, y - 5, 32, 30, '#0f747a');   // 洞口的包边
+  g.save(); g.beginPath(); g.ellipse(x, y - 5, 30, 28, 0, 0, 7); g.clip();                          // 往里看：一圈比一圈暗
+  [['#12636b', 30], ['#0f4f58', 25], ['#0d3c46', 20], ['#0a2a34', 15], ['#071a22', 10]].forEach(([c, r], i) => oval(x + i * 1.8, y - 5 - i * 2.6, r, r * .93, c)); g.restore();
+  g.strokeStyle = '#fff3c4'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.ellipse(x, y - 5, 35, 33, 0, 3.6, 4.5); g.stroke();
+  line('#fff6e0', 1.6, () => { g.moveTo(x + 9, y - 33); g.lineTo(x + 11, y - 17); }); oval(x + 11, y - 12, 5.5, 5.5, '#e5432f'); oval(x + 9.4, y - 13.8, 1.8, 1.6, '#ff8a70');
 }
 function guitar(x, y) {                        // 立在架子上的木吉他
   shade(x, y + 18, 32);
@@ -328,10 +335,10 @@ globalThis.Draw = {
   pos: (lv, p) => [(p % lv.w - .5) * U, (Math.floor(p / lv.w) - .5) * U + TOP],
   frame(ctx, v, now) {
     g = ctx; const { lv, s, prev, ev } = v, [W, H] = this.size(lv), P = p => this.pos(lv, p);
-    const slow = ev.some(e => e.t === 'startle' || e.t === 'tunnel');
-    const a = ease(cl(v.t / (slow ? 280 : 130))), b = ease(cl((v.t - 70) / 150)), fall = cl(v.t / 300), done = fall >= 1;
-    const get = t => ev.find(e => e.t === t), sm = get('smash'), so = get('soak');
-    const st = get('startle'), tn = get('tunnel');
+    const get = t => ev.find(e => e.t === t), tn = get('tunnel'), slow = ev.some(e => e.t === 'startle' || e.t === 'tunnel');
+    const a = ease(cl(v.t / (tn ? 560 : slow ? 280 : 130))), b = ease(cl((v.t - 70) / 150)), fall = cl(v.t / 300), done = fall >= 1;
+    const sm = get('smash'), so = get('soak');
+    const st = get('startle');
     const mv = get('push') || get('slide');
     g.save(); g.clearRect(0, 0, W, H);
     if (sm && done && v.t < 480 && !v.still) g.translate(Math.sin(v.t) * 4, Math.cos(v.t * 1.3) * 3);
@@ -400,9 +407,10 @@ globalThis.Draw = {
     {
       const [x0, y0] = P(prev.cat), [x1, y1] = P(v.mid), [x2, y2] = P(s.cat);
       const h0 = hb(prev, prev.cat) * L, h1 = (s.ride >= 0 ? 1 : hb(s, s.cat)) * L;
-      let x = lerp(x0, x1, a) + (x2 - x1) * b, y = lerp(y0, y1, a) + (y2 - y1) * b, z = lerp(h0, h1, a), sq = 0;
-      if (tn) {                                // 钻隧道：先走进入口，再从出口冒出来
-        const [ix, iy] = P(tn.from); if (a < .5) { x = lerp(x0, ix, a * 2); y = lerp(y0, iy, a * 2); z = lerp(h0, 0, a * 2); sq = a * .5; } else { x = x2; y = y2; z = 0; sq = (1 - a) * .5; }
+      let x = lerp(x0, x1, a) + (x2 - x1) * b, y = lerp(y0, y1, a) + (y2 - y1) * b, z = lerp(h0, h1, a), sq = 0, size = 1;
+      if (tn) {                                // 钻隧道：先缩进洞口，停一下，再从另一头冒出来
+        const [ix, iy] = P(tn.from); const q = cl(a / .35), w = cl((a - .65) / .35);
+        if (a < .5) { x = lerp(x0, ix, cl(q * 1.6)); y = lerp(y0, iy, cl(q * 1.6)); z = lerp(h0, 0, cl(q * 1.6)); size = 1 - cl(q * 1.6 - .6); } else { x = x2; y = y2; z = 0; size = w; }
       }
       else if (st) { z += Math.sin(a * 3.14) * 80; if (a < 1) sq = -.14; }
       else if (h0 !== h1) z += Math.sin(a * 3.14) * 26; else if (a < 1) z += Math.sin(a * 3.14) * 6;
@@ -417,7 +425,7 @@ globalThis.Draw = {
           g.save(); g.translate(ax + w, ay); g.scale(1 - k * .18, 1 - k * .18); cat(0, 0, 'down', v.still ? 1000 : now, 0, false); g.restore();
           if (k >= 1) { line('#5a6072', 10, () => { g.moveTo(hx - 24, hy - 48); g.quadraticCurveTo(hx - 24, hy - 18, hx - 4, hy - 22); g.moveTo(hx + 24, hy - 48); g.quadraticCurveTo(hx + 24, hy - 16, hx + 4, hy - 20); }); oval(hx - 4, hy - 22, 6, 5.5, '#f3cdb0'); oval(hx + 6, hy - 20, 6, 5.5, '#f3cdb0'); for (let i = 0; i < 3; i++) { const q = v.still ? .4 : (now / 1500 + i / 3) % 1; g.globalAlpha = 1 - q; heart(hx + (i - 1) * 34, hy - 100 - q * 34, 9 + i % 2 * 3, '#ff3f8e'); g.globalAlpha = 1; } }
         });
-      } else add(order, 5, () => { if (s.ride < 0) shade(x, y - z + 16, 24); cat(x, y - z, v.dir, v.still ? 1000 : now, sq, v.happy); });
+      } else add(order, 5, () => { if (size <= 0) return; if (s.ride < 0) shade(x, y - z + 16, 24 * size); g.save(); g.translate(x, y - z + 6 * (1 - size)); g.scale(size, size); cat(0, 0, v.dir, v.still ? 1000 : now, sq, v.happy); g.restore(); });
       if (st && v.t < 700) add(9999, 0, () => { g.font = '54px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.fillStyle = '#e5432f'; const ty = Math.max(50, y - z - 74); g.strokeText('！', x + 14, ty); g.fillText('！', x + 14, ty); });
     }
     it.sort((p, q) => p[0] - q[0]).forEach(i => i[1]());
