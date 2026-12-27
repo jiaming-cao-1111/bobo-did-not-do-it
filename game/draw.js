@@ -204,7 +204,7 @@ function owner(x, y, d, t, walk = 0, m = {}) {
     for (let i = 0; i < 4; i++) oval(s * (20 + i * 5), -48 - i, 4, 4, K2);
     oval(s * 27, -45, 4.5, 5, SK);
   };
-  sleeve(-1); sleeve(1);
+  sleeve(-1); if (!m.reach) sleeve(1);
   // 头发和脸
   if (back) { oval(0, -113, 18, 19, H); line(HL, 2.5, () => { for (const k of [-10, -3, 5, 11]) { g.moveTo(k * .5, -131); g.quadraticCurveTo(k * 1.3, -118, k * .5, -103); } }); oval(0, -101, 7, 8, H); oval(-2, -102, 2, 5, HL); }
   else {
@@ -281,8 +281,8 @@ function cat(x, y, d, t, sq, happy, m = {}) {           // 纯黑德文卷毛猫
   oval(-10, -8, 13, 11, K); oval(10, -8, 13, 11, K);
   poly(K, [-9, -38], [9, -38], [17, -8], [-17, -8]);
   if (!back) {
-    box(-10, -24, 9, 27, 4, K2); box(1, -24, 9, 27, 4, K2);
-    oval(-6, 2, 7, 4.5, K2); oval(6, 2, 7, 4.5, K2);
+    box(-10, -24, 9, 27, 4, K2); if (!m.reach) box(1, -24, 9, 27, 4, K2);   // reach：这只爪伸出去了，由过场自己画
+    oval(-6, 2, 7, 4.5, K2); if (!m.reach) oval(6, 2, 7, 4.5, K2);
     curl(K3, [-5, -27], [5, -24]);
   } else { oval(-10, 1, 8, 4.5, K2); oval(10, 1, 8, 4.5, K2); curl(K3, [-5, -26], [6, -20], [-6, -13]); }
   const f = side ? 5 : 0;

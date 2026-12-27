@@ -58,7 +58,7 @@ function draw(ctx, W, H, T, calm) {
   // ---- cjm ----
   const look = T >= 23.2, typing = T < 22, tap = typing && !calm ? Math.abs(Math.sin(ms / 95)) * .8 : 0;
   chair(-34, 52);
-  const mood = look ? { brow: T < 24.8 ? 3 : 1, mouth: T < 24.8 ? 'o' : 'smile', x: .5, y: .4 } : { y: 1.2, lid: .35 };
+  const mood = look ? { reach: true, brow: T < 24.8 ? 3 : 1, mouth: T < 24.8 ? 'o' : 'smile', x: .5, y: .4 } : { y: 1.2, lid: .35 };
   owner(-34, 42 + tap, look ? 'right' : 'down', look ? 1000 : ms, 0, mood);
   // ---- 书桌 ----
   g.fillStyle = '#5a2b1a33'; g.fillRect(-196, 150, 384, 16);
@@ -80,15 +80,18 @@ function draw(ctx, W, H, T, calm) {
     const a = seg(9.3, 9.8), b = seg(11.5, 12.3); x = lerp(lerp(cat0, -30, a), cat0, b); y = 10 + a * (1 - b) * 10 - (b > 0 && b < 1 ? 5 : 0) - Math.sin(cl((T - 9.3) / .5) * 3.14) * 16; d = a > .5 && b < 1 ? 'down' : 'left'; m = { lid: b ? .45 : .1 };
   }
   else if (T < 17.4) { d = 'down'; const c = seg(15.4, 15.8); m = { x: lerp(-4, 4.5, c), y: lerp(-1, 2, c), lid: c ? .12 * (1 - c) : .4, wide: c * 1.5 }; }
-  else if (T < 21.8) { d = 'down'; const c = Math.max(seg(17.8, 18.1) * (1 - seg(20.95, 21.1)), 0); m = { x: lerp(4.5, -4.5, c), y: lerp(2, -1, c), lid: .22 * c, wide: 1 }; if (T > 20.95) m.x = 4.5; }
+  else if (T < 21.8) { d = 'down'; const c = Math.max(seg(17.8, 18.1) * (1 - seg(20.95, 21.1)), 0); m = { x: lerp(4.5, -4.5, c), y: lerp(2, -1, c), lid: .22 * c, wide: 1 }; if (T > 20.95) m.x = 4.5; m.reach = true; }
   else if (T < 27.4) { happy = T > 26; m = { x: -3.5, wide: T < 25 ? 3 : 2 }; }
   else { d = 'down'; m = { x: lerp(-3, 4.5, seg(29.6, 30)), y: 1, wide: 1.5 }; happy = T < 29; }
   oval(x + 3, y + 19, 24, 7, '#2a100833');
   cat(x, y, d, calm ? 1000 : ms, sq, happy, m);
-  if (on(17.9, 21.3)) { const r = seg(17.9, 18.3) * (1 - seg(21, 21.25)); line('#393442', 9, () => { g.moveTo(x + 10, y - 6); g.quadraticCurveTo(x + 20, y - 14 * r - 2, lerp(x + 10, cupX - 20, r), y + 2); }); }   // 伸爪
-  if (T >= 25.4 && T < 31) {                     // 摸摸头
-    const r = seg(25.4, 26), s = calm ? 0 : Math.sin(ms / 210) * 5 * r, hx = lerp(-10, x - 4 + s, r), hy = lerp(-14, y - 54, r);
-    line('#1f1b25', 13, () => { g.moveTo(-18, -26); g.quadraticCurveTo(lerp(-14, 26, r), lerp(-20, -34, r), hx - 15, hy + 2); }); line('#37313f', 5, () => { g.moveTo(hx - 15, hy - 3); g.lineTo(hx - 15, hy + 7); }); oval(hx - 4, hy, 11, 6.5, '#f3d0b5');
+  if (m.reach) {                                 // 伸爪：就是右前腿抬起来，不是多一只
+    const r = seg(17.9, 18.3) * (1 - seg(21, 21.25)), px = lerp(x + 6, cupX - 21, r), py = lerp(y + 17, y + 3, r);
+    line('#393442', 9, () => { g.moveTo(x + 5.5, y - 4); g.quadraticCurveTo(lerp(x + 5.5, x + 18, r), lerp(y + 6, y - 14, r), px, py - 2 * (1 - r)); }); oval(px, py + (1 - r), 7, lerp(4.5, 6, r), '#393442');
+  }
+  if (look) {                                    // cjm 的右手：先搭在桌上，再伸过去摸摸头
+    const r = seg(25.4, 26), s = calm ? 0 : Math.sin(ms / 210) * 5 * r, hx = lerp(16, x - 4 + s, r), hy = lerp(8, y - 54, r);
+    line('#1f1b25', 13, () => { g.moveTo(-20, -28); g.quadraticCurveTo(lerp(-6, 26, r), lerp(-16, -34, r), hx - 15, hy + 2); }); line('#37313f', 5, () => { g.moveTo(hx - 15, hy - 3); g.lineTo(hx - 15, hy + 7); }); oval(hx - 4, hy, 11, 6.5, '#f3d0b5');
   }
 
   // ---- 灯光：夜色盖住一切，再点亮屏幕和落地灯 ----
