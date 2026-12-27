@@ -42,9 +42,13 @@ aside{display:grid;gap:14px;align-content:start}
 @media(max-width:500px){.bar button{padding:0 11px}#room{border-width:7px}h1{font-size:28px}}
 .note{display:flex;gap:14px;align-items:center}#me{width:76px;height:83px;flex:none}#duo{width:190px;height:120px}canvas#me,canvas#duo{cursor:auto;touch-action:auto}
 @media(max-width:500px){#win{position:fixed;z-index:5;overflow:auto}#duo{width:127px;height:80px}#win>div{gap:6px;padding:10px 14px}#win .paws{height:28px}#win .paws svg{width:28px;height:28px}}
+#opts{border:0;border-radius:18px;padding:20px 22px;width:min(360px,calc(100vw - 32px));background:#fff;color:#2a2230;color-scheme:light}#opts::backdrop{background:#2a2230cc}#opts[open]{display:grid;gap:6px}
+#opts label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;font-weight:700;cursor:pointer}#opts small{display:block;text-wrap:balance;font-weight:400;font-size:14px;color:#6b5f70}#opts button{--soft:#a92b1f;margin-top:8px}
+#opts input{appearance:none;flex:none;margin:0;width:52px;height:30px;border-radius:15px;background:#b9b1bd;position:relative;cursor:pointer;transition:background .15s}#opts input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+#opts input:checked{background:#17858c}#opts input:checked::after{transform:translateX(22px)}#opts input:focus-visible{outline:3px solid var(--hot);outline-offset:3px}@media(prefers-reduced-motion:reduce){#opts input,#opts input::after{transition:none}}
 </style></head><body>
 <main>
-<header><h1>不是啵啵干的</h1><button id="mute" aria-pressed="false">声音：开</button></header>
+<header><h1>不是啵啵干的</h1><button id="set" aria-haspopup="dialog">设定</button></header>
 <section id="play">
 <div id="room"><canvas id="cv" tabindex="0" role="img" aria-label="游戏房间。用方向键移动啵啵。"></canvas>
 <div id="win" hidden role="dialog" aria-label="过关"><div><canvas id="duo" role="img" aria-label="cjm 看着装睡的啵啵"></canvas><h2 id="wt"></h2><div class="paws" id="wp"></div><p id="wm"></p><div class="bar"><button id="again">再捣一次</button><button id="next" class="hot">下一关</button></div></div></div></div>
@@ -59,5 +63,9 @@ aside{display:grid;gap:14px;align-content:start}
 <p class="keys">键盘：方向键或 WASD 移动，Z 撤销，R 重来，空格等一下。触屏：在房间里滑动，不松手能连着走，也可以点啵啵的旁边。</p>
 </aside>
 </main>
+<dialog id="opts" aria-labelledby="optt"><h2 id="optt">设定</h2>
+<label><span>声音</span><input type="checkbox" role="switch" id="snd"></label>
+<label><span>咪的第六感<small>走进死路时，啵啵会有种不祥的预感。</small></span><input type="checkbox" role="switch" id="sense"></label>
+<button id="optx" class="hot">好了</button></dialog>
 <script src="engine.js"></script><script src="levels.js"></script><script src="draw.js"></script><script src="story.js"></script><script src="main.js"></script>
 </body></html>

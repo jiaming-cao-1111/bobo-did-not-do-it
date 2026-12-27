@@ -1,7 +1,7 @@
 {
 const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let save = { stars: {}, at: 0, mute: false };
+let save = { stars: {}, at: 0, mute: false, sense: false };   // sense：咪的第六感，走进死局时提醒
 try { Object.assign(save, JSON.parse(localStorage.getItem('cat-pusher') || '{}')); } catch {}
 const store = () => { try { localStorage.setItem('cat-pusher', JSON.stringify(save)); } catch {} };
 
@@ -150,7 +150,7 @@ function go(d) {
 // 停下来想的时候，悄悄检查这局还能不能过；走进死局就提醒一声，不让人白绕
 const stuck = q => { const r = Engine.solve(lv, q); return !r.path && !r.capped; };
 function check() {
-  clearTimeout(think); if (over || dead || s.caught) return;
+  clearTimeout(think); if (!save.sense || over || dead || s.caught) return;
   think = setTimeout(() => { if (!over && stuck(s)) { dead = true; hud(); say('啵啵有种不祥的预感……这样好像过不了关了，撤销几步试试。'); } }, 1200);
 }
 // 要撤几步才有救：死局不会自己变活，所以可以二分
@@ -194,11 +194,16 @@ const next = () => { if (tape) { const report = tape; tape = null; return watch(
 for (const [id, f] of Object.entries({ undo, reset, wait: () => go('wait'), hint, again: () => load(n), next })) $(id).addEventListener('click', () => { wake(); f(); });
 $('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; wake(); if (b.id === 'tape') return watch(() => $('tape').focus({ preventScroll: true })); const c = Math.floor(b.dataset.i / PER);
   if (isOpen(c)) load(+b.dataset.i); else { say(`这一章还没开放。每章破 ${NEED} 案，就能打开下一章。`); tone(160, 90, .1, 'triangle', .2); } });
-const mute = () => { $('mute').textContent = save.mute ? '声音：关' : '声音：开'; $('mute').setAttribute('aria-pressed', save.mute); };
-$('mute').addEventListener('click', () => { save.mute = !save.mute; store(); mute(); wake(); meow(); });
+// 设定
+const opts = $('opts');
+$('set').addEventListener('click', () => { $('snd').checked = !save.mute; $('sense').checked = save.sense; opts.showModal(); });
+$('optx').addEventListener('click', () => opts.close());
+opts.addEventListener('click', e => { if (e.target === opts) { const r = opts.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) opts.close(); } });   // 点外面也能关
+$('snd').addEventListener('change', e => { save.mute = !e.target.checked; store(); wake(); meow(); });
+$('sense').addEventListener('change', e => { save.sense = e.target.checked; store(); if (save.sense) check(); else { clearTimeout(think); if (dead) { dead = false; hud(); say(''); } } });
 const KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || opts.open) return;
   const d = KEY[e.code], b = e.target.closest?.('button');
   if (d) { e.preventDefault(); wake(); go(d); }
   else if (e.code === 'Space' && !b) { e.preventDefault(); wake(); go('wait'); }
@@ -235,7 +240,7 @@ const start = d => {
   d ||= save.run;
   Draw.portrait($('me')); Draw.portrait($('duo'), true);
   const at = LEVELS.findIndex(l => l.id === (d?.n ?? save.at)), ok = at >= 0 && isOpen(Math.floor(at / PER)); if (!ok) d = null;
-  mute(); load(ok ? at : todo());
+  load(ok ? at : todo());
   for (const m of d?.moves || []) { const r = Engine.move(lv, s, m); if (r.no) break; hist.push({ s, d: m }); s = r.s; }
   rest(); hud(); if (hist.length) say('接着刚才那局。不想继续的话，点「重来」。'); if (Engine.won(lv, s)) win(); else check();
   ro.observe($('play')); addEventListener('resize', fit); requestAnimationFrame(loop);
