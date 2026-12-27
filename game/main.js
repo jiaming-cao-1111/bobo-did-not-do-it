@@ -77,7 +77,7 @@ function hud() {
   $('undo').disabled = !hist.length; $('reset').disabled = !hist.length;
 }
 function list() {
-  $('levels').innerHTML = LEVELS.map((l, i) => `<button data-i="${i}" aria-current="${i === n}" aria-label="第 ${i + 1} 关 ${l.name}，${save.stars[i] || 0} 个爪印">${i + 1}<span class="paws">${paws(save.stars[i] || 0)}</span></button>`).join('');
+  $('levels').innerHTML = LEVELS.map((l, i) => `<button data-i="${i}" aria-current="${i === n}" aria-label="第 ${i + 1} 关 ${l.name}，${save.stars[l.id] || 0} 个爪印">${i + 1}<span class="paws">${paws(save.stars[l.id] || 0)}</span></button>`).join('');
 }
 const rest = (dir = 'down') => { view = { lv, prev: s, s, ev: [], mid: s.cat, dir, t: 9999 }; t0 = -1e6; };
 
@@ -89,7 +89,7 @@ function fit() {
 }
 function load(i) {
   clearTimeout(timer);
-  n = i; save.at = i; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; talk = ''; nextTalk = 2;
+  n = i; save.at = LEVELS[i].id; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; talk = ''; nextTalk = 2;
   $('win').hidden = true; $('name').textContent = `第 ${i + 1} 关：${LEVELS[i].name}`; $('note').textContent = LEVELS[i].note;
   $('wait').hidden = !Engine.ticks(s); say(LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。');
   rest(); hud(); list(); fit();
@@ -122,7 +122,7 @@ function go(d) {
 }
 function win() {
   over = true; const k = hist.length, b = LEVELS[n].best, st = k <= b ? 3 : k <= b * 1.4 ? 2 : 1, last = n === LEVELS.length - 1;
-  save.stars[n] = Math.max(save.stars[n] || 0, st); store(); list();
+  save.stars[LEVELS[n].id] = Math.max(save.stars[LEVELS[n].id] || 0, st); store(); list();
   $('wt').textContent = last ? '监控全拍到了，但啵啵很可爱' : '啵啵装睡成功！'; $('wp').innerHTML = paws(st);
   $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + (st === 3 ? '一步都没浪费。' : `最少只要 ${b} 步。`) + ENDS[n % ENDS.length];
   $('next').textContent = last ? '回到第一关' : '下一关';
@@ -170,10 +170,10 @@ function loop(now) {
   Draw.frame(ctx, view, now); requestAnimationFrame(loop);
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ n, moves: hist.map(h => h.d) }));
+hot?.snapshot?.(() => ({ n: LEVELS[n].id, moves: hist.map(h => h.d) }));
 const start = d => {
   Draw.portrait($('me')); Draw.portrait($('duo'), true);
-  mute(); load(Math.min(LEVELS.length - 1, Math.max(0, (d?.n ?? save.at) | 0)));
+  mute(); load(Math.max(0, LEVELS.findIndex(l => l.id === (d?.n ?? save.at))));
   for (const m of d?.moves || []) { const r = Engine.move(lv, s, m); if (r.no) break; hist.push({ s, d: m }); s = r.s; }
   rest(); hud(); if (Engine.won(lv, s)) win();
   ro.observe($('play')); addEventListener('resize', fit); requestAnimationFrame(loop);
