@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>不是啵啵干的</title>
-<meta name="claude:search" content="不是啵啵干的：一款搞笑的猫咪格子解谜网页小游戏。玩家控制纯黑德文卷毛猫啵啵，跳上桌子和高柜，把杯子推下去摔碎，再绕开水渍回窝装睡；可以推纸箱、搭扫地机器人、钻猫隧道，还会被黄瓜吓得弹起来，并甩开一路跟着的主人，别被来做客的 CMY 抱走。共三十七关，有撤销和提示，画面是黄色背景上的卡通客厅，有电钢琴、吉他、灰沙发和木地板，玩法类似推箱子。Cat puzzle game, Sokoban-like.">
+<meta name="claude:search" content="不是啵啵干的：一款搞笑的猫咪格子解谜网页小游戏。玩家控制纯黑德文卷毛猫啵啵，跳上桌子和高柜，把杯子推下去摔碎，再绕开水渍回窝装睡；可以推纸箱、搭扫地机器人、钻猫隧道，还会被黄瓜吓得弹起来，并甩开一路跟着的主人，别被来做客的 CMY 抱走。按顺序解锁，每章有一段片头动画，共三十七关，有撤销和提示，画面是黄色背景上的卡通客厅，有电钢琴、吉他、灰沙发和木地板，玩法类似推箱子。Cat puzzle game, Sokoban-like.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffca3a,#12383d);--ink:light-dark(#2a2230,#fff3d9);--frame:light-dark(#4b2c1e,#1f1512);--btn:light-dark(#fff6e0,#1f5359);--hot:#e5432f;--soft:light-dark(#f3b51d,#0d2b30)}
@@ -25,10 +25,7 @@ aside{display:grid;gap:14px;align-content:start}
 .note{background:#fff;color:#2a2230;padding:16px 18px 18px;font-size:21px;line-height:1.35;transform:rotate(-1.2deg);box-shadow:3px 5px 0 var(--soft)}
 .note small{display:block;font:14px/1.4 "Noto Sans SC",sans-serif;color:#6b5f70;margin-bottom:4px}
 .stat{display:flex;gap:22px}.stat b{font-size:26px;line-height:1.1;display:block}
-#levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#levels h3{grid-column:1/-1;margin:6px 0 0;font-size:16px}#levels h3 small{font-weight:400;font-size:13px;margin-left:8px;opacity:.75}#levels #tape{grid-column:1/-1;margin-top:8px}#levels .lock{opacity:.4;align-content:center;box-shadow:none}
 .nudge{outline:3px solid var(--hot);outline-offset:2px;animation:nudge 1s 3}@keyframes nudge{50%{transform:scale(1.08)}}@media(prefers-reduced-motion:reduce){.nudge{animation:none}}
-#levels button{padding:6px 0 4px;min-height:52px;display:grid;justify-items:center;gap:3px;font-size:17px}
-#levels button[aria-current=true]{background:var(--ink);color:var(--bg)}
 .paws{display:flex;gap:2px;height:13px}.paws svg{width:13px;height:13px}
 .paws svg{fill:currentColor;opacity:.22}.paws svg.on{opacity:1}
 #win{position:absolute;inset:0;display:grid;place-items:center;background:#2a2230cc;padding:12px}
@@ -46,20 +43,38 @@ aside{display:grid;gap:14px;align-content:start}
 #opts label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;font-weight:700;cursor:pointer}#opts small{display:block;text-wrap:balance;font-weight:400;font-size:14px;color:#6b5f70}#opts button{--soft:#a92b1f;margin-top:8px}
 #opts input{appearance:none;flex:none;margin:0;width:52px;height:30px;border-radius:15px;background:#b9b1bd;position:relative;cursor:pointer;transition:background .15s}#opts input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
 #opts input:checked{background:#17858c}#opts input:checked::after{transform:translateX(22px)}#opts input:focus-visible{outline:3px solid var(--hot);outline-offset:3px}@media(prefers-reduced-motion:reduce){#opts input,#opts input::after{transition:none}}
+body:not([data-scene=title]) #title,body:not([data-scene=map]) #map,body:not([data-scene=game]) main{display:none}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(6vh,24px) 16px max(6vh,28px);background:#c3bab0;color-scheme:light;--ink:#2a2230;--btn:#fff6e0;--soft:#7d5c42}
+#title canvas{position:absolute;inset:0;width:100%;height:100%;cursor:auto}#title h1{position:relative;font-size:clamp(46px,12vw,104px);color:#2a2230;-webkit-text-stroke:12px #fff;paint-order:stroke fill;text-align:center;transform:rotate(-3deg)}
+#title .bar{position:relative;gap:12px}#title button{min-height:56px;padding:0 24px;font-size:19px}#title .hot{color:#fff;--soft:#8f2318}
+#map{max-width:760px;margin:auto;padding:14px 16px 32px;display:grid;gap:14px}#map h1{font-size:30px}#card{display:grid;gap:16px}
+#film{padding:0;position:relative;overflow:hidden;border:8px solid var(--frame);border-radius:22px;box-shadow:none;background:#ffca3a;width:100%;max-width:calc((100dvh - 330px)*16/9);min-width:min(100%,290px);justify-self:center}#film:disabled{opacity:1}#film canvas{cursor:inherit;aspect-ratio:16/9;touch-action:auto}
+#film span{position:absolute;right:10px;bottom:10px;background:#2a2230e0;color:#fff;border-radius:10px;padding:9px 12px;font-size:14px}#film:disabled span{display:none}
+#turn{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:center}#turn button{font-size:28px;width:54px;flex:none}#turn h2{font-size:30px}
+#levels{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#levels button{width:76px;min-height:72px;padding:8px 0;display:grid;justify-items:center;align-content:center;gap:6px;font-size:23px}#levels .lock{opacity:.45;box-shadow:none}#levels .lock svg{width:20px;height:20px;fill:currentColor}
+#levels button[aria-current=true]{background:var(--hot);color:#fff}#tape{justify-self:center}#msay{min-height:24px;text-align:center}
+@media(max-width:500px){header button{padding:0 11px}main h1{font-size:23px}#levels button{width:72px}.stat{gap:16px}}
 </style></head><body>
+<section id="title" aria-label="标题画面"><canvas id="tv" role="img" aria-label="啵啵蹲在柜子上，把杯子推了下去。"></canvas>
+<h1>不是啵啵干的</h1><div class="bar"><button id="start" class="hot">开始</button><button id="pick">选关</button><button class="set" aria-haspopup="dialog">设定</button></div></section>
+<section id="map" aria-label="选关">
+<header><button id="home">‹ 标题</button><h1>选关</h1><button class="set" aria-haspopup="dialog">设定</button></header>
+<div id="card"><button id="film"><canvas id="pic" aria-hidden="true"></canvas><span>▶ 看片头</span></button>
+<div id="turn"><button id="prev" aria-label="上一章">‹</button><div aria-live="polite"><h2 id="cname"></h2><p id="cinfo"></p><p id="cpaws"></p></div><button id="foll" aria-label="下一章">›</button></div>
+<nav id="levels" aria-label="选择关卡"></nav><button id="tape" class="hot" hidden>重看监控录像</button></div>
+<p id="msay" aria-live="polite"></p></section>
 <main>
-<header><h1>不是啵啵干的</h1><button id="set" aria-haspopup="dialog">设定</button></header>
+<header><button id="tomap">‹ 选关</button><h1>不是啵啵干的</h1><button class="set" aria-haspopup="dialog">设定</button></header>
 <section id="play">
 <div id="room"><canvas id="cv" tabindex="0" role="img" aria-label="游戏房间。用方向键移动啵啵。"></canvas>
-<div id="win" hidden role="dialog" aria-label="过关"><div><canvas id="duo" role="img" aria-label="cjm 看着装睡的啵啵"></canvas><h2 id="wt"></h2><div class="paws" id="wp"></div><p id="wm"></p><div class="bar"><button id="again">再捣一次</button><button id="next" class="hot">下一关</button></div></div></div></div>
+<div id="win" hidden role="dialog" aria-label="过关"><div><canvas id="duo" role="img" aria-label="cjm 看着装睡的啵啵"></canvas><h2 id="wt"></h2><div class="paws" id="wp"></div><p id="wm"></p><div class="bar"><button id="tomap2">选关</button><button id="again">再捣一次</button><button id="next" class="hot">下一关</button></div></div></div></div>
 <p id="say" aria-live="polite"></p>
 <div class="bar"><button id="undo">撤销</button><button id="reset">重来</button><button id="wait">等一下</button><button id="hint" class="hot">提示</button></div>
 </section>
 <aside>
 <h2 id="name"></h2>
 <div class="note"><canvas id="me" role="img" aria-label="cjm 的头像"></canvas><p><small>cjm 留给啵啵的字条</small><span id="note"></span></p></div>
-<div class="stat"><p><b id="left"></b>杯子没碎</p><p><b id="steps"></b>已走步数</p><p><b id="best"></b>最少步数</p></div>
-<nav id="levels" aria-label="选择关卡"></nav>
+<div class="stat"><p><b id="left"></b>杯子没碎</p><p><b id="steps"></b>已走步数</p><p><b id="best"></b>步内三个爪印</p></div>
 <p class="keys">键盘：方向键或 WASD 移动，Z 撤销，R 重来，空格等一下。触屏：在房间里滑动，不松手能连着走，也可以点啵啵的旁边。</p>
 </aside>
 </main>
@@ -67,5 +82,5 @@ aside{display:grid;gap:14px;align-content:start}
 <label><span>声音</span><input type="checkbox" role="switch" id="snd"></label>
 <label><span>咪的第六感<small>走进死路时，啵啵会有种不祥的预感。</small></span><input type="checkbox" role="switch" id="sense"></label>
 <button id="optx" class="hot">好了</button></dialog>
-<script src="engine.js"></script><script src="levels.js"></script><script src="draw.js"></script><script src="story.js"></script><script src="main.js"></script>
+<script src="engine.js"></script><script src="levels.js"></script><script src="draw.js"></script><script src="story.js"></script><script src="intro.js"></script><script src="main.js"></script>
 </body></html>

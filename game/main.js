@@ -1,13 +1,13 @@
 {
 const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let save = { stars: {}, at: 0, mute: false, sense: false };   // sense：咪的第六感，走进死局时提醒
+let save = { stars: {}, at: 0, mute: false, sense: false, seen: {} };   // sense：咪的第六感，走进死局时提醒；seen：看过片头的章节
 try { Object.assign(save, JSON.parse(localStorage.getItem('cat-pusher') || '{}')); } catch {}
 const store = () => { try { localStorage.setItem('cat-pusher', JSON.stringify(save)); } catch {} };
 
 let n = 0, lv, s, hist = [], view, t0 = 0, over = false, timer = 0;
 let dead = false, think = 0, tape = null, stash = null;     // dead 已经走进死局；stash 按「重来」之前的那一局
-// 章节：[名字, 关数, 新元素, 结案语]。关数可以随便改，加起来要等于总关数；上一章剩两关以内没过，就开放下一章
+// 章节：[名字, 关数, 新元素, 结案语]。关数可以随便改，加起来要等于总关数；每章的片头动画在 intro.js
 const CHAPTERS = [
   ['初犯', 7, '杯子、水渍、高柜', '第一次作案，手法生疏，但很可爱。'],
   ['惯犯', 6, '纸箱', '所有快递箱均已被列为从犯。'],
@@ -17,10 +17,11 @@ const CHAPTERS = [
   ['铁证如山', 6, '猫隧道、全员到齐'],
 ];
 const FIRST = CHAPTERS.map((_, c) => CHAPTERS.slice(0, c).reduce((a, q) => a + q[1], 0));   // 每章第一关的序号
-const chap = i => FIRST.findLastIndex(f => f <= i), need = c => CHAPTERS[c][1] - 2;
-const solved = c => LEVELS.slice(FIRST[c], FIRST[c] + CHAPTERS[c][1]).filter(l => save.stars[l.id]).length;
-const isOpen = c => !c || solved(c) > 0 || solved(c - 1) >= need(c - 1);
-const todo = () => Math.max(0, LEVELS.findIndex((l, i) => isOpen(chap(i)) && !save.stars[l.id]));
+const chap = i => FIRST.findLastIndex(f => f <= i), LAST = LEVELS.length - 1;
+const isOpen = i => !i || !!save.stars[LEVELS[i].id] || !!save.stars[LEVELS[i - 1].id];      // 过了前一关才开下一关
+const todo = () => Math.max(0, LEVELS.findIndex((l, i) => isOpen(i) && !save.stars[l.id]));
+// 爪印：不用走最短路。多走四分之一以内三个，多走四分之三以内两个
+const three = b => b + Math.max(3, Math.ceil(b * .25)), two = b => b + Math.max(8, Math.ceil(b * .75));
 
 // ---------- 声音 ----------
 let ac;
@@ -96,16 +97,42 @@ const say = t => { $('say').textContent = t; };
 const PAW = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}"><ellipse cx="12" cy="16.500" rx="6.500" ry="5.500"/><ellipse cx="4" cy="10" rx="2.500" ry="3.300"/><ellipse cx="9" cy="5" rx="2.500" ry="3.500"/><ellipse cx="15" cy="5" rx="2.500" ry="3.500"/><ellipse cx="20" cy="10" rx="2.500" ry="3.300"/></svg>`;
 const paws = k => [1, 2, 3].map(i => PAW(i <= k)).join('');
 function hud() {
-  $('left').textContent = s.cups.length; $('steps').textContent = hist.length; $('best').textContent = LEVELS[n].best;
+  $('left').textContent = s.cups.length; $('steps').textContent = hist.length; $('best').textContent = three(LEVELS[n].best);
   $('undo').disabled = !hist.length && !stash; $('reset').disabled = !hist.length; $('undo').classList.toggle('nudge', dead || !!s.caught);
   save.run = { n: LEVELS[n].id, moves: hist.map(h => h.d) }; store();
 }
-function list() {
-  $('levels').innerHTML = LEVELS.map((l, i) => {
-    const c = chap(i), ok = isOpen(c), prev = c && isOpen(c - 1);
-    const head = i !== FIRST[c] ? '' : `<h3>第${'一二三四五六七八九'[c]}章 ${ok ? CHAPTERS[c][0] : '？？？'}<small>${ok ? CHAPTERS[c][2] : prev ? `上一章再破 ${need(c - 1) - solved(c - 1)} 案就开放` : '还没开放'}</small></h3>`;
-    return head + (ok ? `<button data-i="${i}" aria-current="${i === n}" aria-label="第 ${i + 1} 关 ${l.name}，${save.stars[l.id] || 0} 个爪印">${i + 1}<span class="paws">${paws(save.stars[l.id] || 0)}</span></button>` : `<button class="lock" data-i="${i}" aria-disabled="true" aria-label="第 ${i + 1} 关，还没开放">${i + 1}</button>`);
-  }).join('') + (save.stars[LEVELS[LEVELS.length - 1].id] ? '<button id="tape">重看监控录像</button>' : '');
+// ---------- 三个画面：标题、选关、游戏 ----------
+let scene = '', page = 0;
+function show(x) {
+  scene = document.body.dataset.scene = x; scrollTo(0, 0);
+  if (x !== 'game') { clearTimeout(timer); clearTimeout(think); talk = ''; }
+  if (x === 'title') { $('start').textContent = Object.keys(save.stars).length || hist.length ? `继续第 ${(over ? todo() : n) + 1} 关` : '开始'; $('start').focus({ preventScroll: true }); }
+  if (x === 'map') { list(chap(n)); $('levels').querySelector('[aria-current=true]')?.focus({ preventScroll: true }); }
+  if (x === 'game') { fit(); cv.focus({ preventScroll: true }); }
+}
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>';
+function picture() {
+  const c = $('pic'), g = c.getContext('2d'), R = Story.reels[page + 1]; c.width = 1120; c.height = 630;
+  if (isOpen(FIRST[page])) R.draw(g, c.width, c.height, R.pic, true);
+  else { g.fillStyle = '#ffca3a'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#2a2230'; g.font = '260px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.fillText('？', c.width / 2, 405); }
+}
+function list(c = page) {
+  page = c; const [name, count, what] = CHAPTERS[c], at = FIRST[c], ok = isOpen(at), all = LEVELS.slice(at, at + count), now = over ? todo() : n;
+  $('cname').textContent = `第${'一二三四五六七八九'[c]}章 ${ok ? name : '？？？'}`; $('msay').textContent = '';
+  $('cinfo').textContent = ok ? what : '先把上一章破完';
+  $('cpaws').textContent = ok ? `爪印 ${all.reduce((a, l) => a + (save.stars[l.id] || 0), 0)} / ${count * 3}` : '';
+  $('prev').disabled = !c; $('foll').disabled = c === CHAPTERS.length - 1; $('film').disabled = !ok; $('tape').hidden = c !== CHAPTERS.length - 1 || !save.stars[LEVELS[LAST].id];
+  $('levels').innerHTML = all.map((l, k) => { const i = at + k; return isOpen(i)
+    ? `<button data-i="${i}" aria-current="${i === now}" aria-label="第 ${i + 1} 关 ${l.name}，${save.stars[l.id] || 0} 个爪印">${i + 1}<span class="paws">${paws(save.stars[l.id] || 0)}</span></button>`
+    : `<button class="lock" data-i="${i}" aria-disabled="true" aria-label="第 ${i + 1} 关，还没解锁">${LOCK}</button>`; }).join('');
+  picture();
+}
+// 进入一关。每章第一关第一次进去之前，先放这一章的片头；没打完的那局接着打
+function enter(i) {
+  const c = chap(i), keep = i === n && hist.length && !over;
+  const f = () => { show('game'); if (!keep) load(i); else check(); };
+  if (keep || i !== FIRST[c] || save.seen[c]) return f();
+  watch(() => { save.seen[c] = 1; f(); }, c + 1);
 }
 const rest = (dir = 'down') => { view = { lv, prev: s, s, ev: [], mid: s.cat, dir, t: 9999 }; t0 = -1e6; };
 
@@ -120,7 +147,7 @@ function load(i) {
   n = i; save.at = LEVELS[i].id; store(); ({ lv, s } = Engine.parse(LEVELS[i].map)); hist = []; over = false; talk = ''; nextTalk = 2;
   $('win').hidden = true; $('name').textContent = `第 ${i + 1} 关：${LEVELS[i].name}`; $('note').textContent = LEVELS[i].note;
   $('wait').hidden = !Engine.ticks(s); say((i ? '' : matchMedia('(pointer: coarse)').matches ? '手指在房间里滑动，啵啵就会走。' : '用方向键移动啵啵。') + (LEVELS[i].tip || '这一关没有小抄，卡住了就点「提示」。'));
-  rest(); hud(); list(); fit();
+  rest(); hud(); fit();
 }
 function go(d) {
   if (over || (d === 'wait' && !Engine.ticks(s))) return;
@@ -163,18 +190,18 @@ function back() {
 }
 function reset() { const old = hist.length ? { hist, s } : stash; load(n); stash = old; hud(); if (old) say('重新来过。按错了的话，点「撤销」能回到刚才那局。'); }
 function win() {
-  over = true; clearTimeout(think); const k = hist.length, b = LEVELS[n].best, st = k <= b ? 3 : k <= b * 1.4 ? 2 : 1, last = n === LEVELS.length - 1;
-  save.stars[LEVELS[n].id] = Math.max(save.stars[LEVELS[n].id] || 0, st); store(); list();
+  over = true; clearTimeout(think); const k = hist.length, b = LEVELS[n].best, st = k <= three(b) ? 3 : k <= two(b) ? 2 : 1, last = n === LAST;
+  save.stars[LEVELS[n].id] = Math.max(save.stars[LEVELS[n].id] || 0, st); store();
   $('wt').textContent = last ? '监控全拍到了，但啵啵很可爱' : '啵啵装睡成功！'; $('wp').innerHTML = paws(st);
-  $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + (st === 3 ? '一步都没浪费。' : `最少只要 ${b} 步。`) + ENDS[n % ENDS.length];
+  $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + (k <= b ? '一步都没浪费。' : st === 3 ? '干净利落。' : `${three(b)} 步以内就有三个爪印。`) + ENDS[n % ENDS.length];
   tape = last ? () => {                         // 最后一关：先看监控，看完才出结案报告
     const done = LEVELS.filter(l => save.stars[l.id]), sum = f => done.reduce((a, l) => a + f(l), 0), rest = LEVELS.length - done.length;
-    $('wm').textContent = `结案报告：啵啵涉嫌摔碎 ${sum(l => Engine.parse(l.map).lv.total)} 只杯子，留下 ${sum(l => save.stars[l.id])} / ${LEVELS.length * 3} 个爪印，被 CMY 抱走猛吸 ${save.caught || 0} 次。` + (rest ? `还有 ${rest} 起案件没有侦破。` : '全部案件告破。') + '最终结论：不是啵啵干的。'; $('wt').textContent = '本案撤销'; $('next').textContent = '回到第一关';
+    $('wm').textContent = `结案报告：啵啵涉嫌摔碎 ${sum(l => Engine.parse(l.map).lv.total)} 只杯子，留下 ${sum(l => save.stars[l.id])} / ${LEVELS.length * 3} 个爪印，被 CMY 抱走猛吸 ${save.caught || 0} 次。` + (rest ? `还有 ${rest} 起案件没有侦破。` : '全部案件告破。') + '最终结论：不是啵啵干的。'; $('wt').textContent = '本案撤销'; $('next').textContent = '回到选关';
   } : null;
   if (last) { $('wt').textContent = '最后一只杯子也碎了'; $('wm').textContent = '啵啵又回到了沙发上。这一次，cjm 没有生气，点开了监控录像。'; }
   else if (FIRST.includes(n + 1)) { $('wt').textContent = `「${CHAPTERS[chap(n)][0]}」结案！`; $('wm').textContent = `摔碎 ${lv.total} 只杯子，走了 ${k} 步。` + CHAPTERS[chap(n)][3]; }
   save.run = null; store();
-  $('next').textContent = last ? '看监控' : !FIRST.includes(n + 1) ? '下一关' : isOpen(chap(n) + 1) ? '下一章' : '补破旧案';
+  $('next').textContent = last ? '看监控' : !FIRST.includes(n + 1) ? '下一关' : '下一章';
   view.happy = true; timer = setTimeout(() => { meow(); $('win').hidden = false; $('next').focus({ preventScroll: true }); }, 650);
 }
 function undo() {
@@ -191,14 +218,15 @@ function hint() {
 }
 
 // 通关后的揭晓；看完或跳过都回到原来的画面
-const watch = done => { talk = ''; Story.play({ ac: save.mute ? null : ac, done }); };
-const next = () => { if (tape) { const report = tape; tape = null; return watch(() => { report(); $('next').focus({ preventScroll: true }); }); } const i = (n + 1) % LEVELS.length; load(isOpen(chap(i)) ? i : todo()); };
-for (const [id, f] of Object.entries({ undo, reset, wait: () => go('wait'), hint, again: () => load(n), next })) $(id).addEventListener('click', () => { wake(); f(); });
-$('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; wake(); if (b.id === 'tape') return watch(() => $('tape').focus({ preventScroll: true })); const c = chap(+b.dataset.i);
-  if (isOpen(c)) load(+b.dataset.i); else { say(`这一章还没开放。上一章剩两案以内，就能打开下一章。`); tone(160, 90, .1, 'triangle', .2); } });
+const watch = (done, reel = 'end') => { talk = ''; Story.play({ reel, ac: save.mute ? null : ac, done }); };
+const next = () => { if (tape) { const report = tape; tape = null; return watch(() => { report(); $('next').focus({ preventScroll: true }); }); } n === LAST ? show('map') : enter(n + 1); };
+for (const [id, f] of Object.entries({ undo, reset, wait: () => go('wait'), hint, again: () => load(n), next, start: () => enter(over ? todo() : n), pick: () => show('map'), tomap: () => show('map'), tomap2: () => show('map'), home: () => show('title'),
+  prev: () => list(page - 1), foll: () => list(page + 1), film: () => watch(() => $('film').focus({ preventScroll: true }), page + 1), tape: () => watch(() => $('tape').focus({ preventScroll: true })) })) $(id).addEventListener('click', () => { wake(); f(); });
+$('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; wake(); const i = +b.dataset.i;
+  if (isOpen(i)) enter(i); else { $('msay').textContent = '还没解锁，先过前一关。'; tone(160, 90, .1, 'triangle', .2); } });
 // 设定
 const opts = $('opts');
-$('set').addEventListener('click', () => { $('snd').checked = !save.mute; $('sense').checked = save.sense; opts.showModal(); });
+for (const b of document.querySelectorAll('.set')) b.addEventListener('click', () => { $('snd').checked = !save.mute; $('sense').checked = save.sense; opts.showModal(); });
 $('optx').addEventListener('click', () => opts.close());
 opts.addEventListener('click', e => { if (e.target === opts) { const r = opts.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) opts.close(); } });   // 点外面也能关
 $('snd').addEventListener('change', e => { save.mute = !e.target.checked; store(); wake(); meow(); });
@@ -207,6 +235,12 @@ const KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: '
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || opts.open) return;
   const d = KEY[e.code], b = e.target.closest?.('button');
+  if (scene !== 'game') {                      // 选关画面：左右翻章，Esc 回上一层
+    if (scene === 'map' && (d === 'left' || d === 'right')) { const c = page + (d === 'left' ? -1 : 1); if (CHAPTERS[c]) { e.preventDefault(); list(c); } }
+    else if (scene === 'map' && e.code === 'Escape') show('title');
+    return;
+  }
+  if (e.code === 'Escape') return show('map');
   if (d) { e.preventDefault(); wake(); go(d); }
   else if (e.code === 'Space' && !b) { e.preventDefault(); wake(); go('wait'); }
   else if (e.code === 'KeyZ') undo();
@@ -232,20 +266,28 @@ cv.addEventListener('pointerup', e => {
 });
 const ro = new ResizeObserver(fit);
 function loop(now) {
+  requestAnimationFrame(loop);
+  if (scene === 'title') {
+    const c = $('tv'), r = Math.min(1.5, devicePixelRatio || 1), w = Math.round(c.clientWidth * r), h = Math.round(c.clientHeight * r);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    Story.title(c.getContext('2d'), w, h, still.matches ? 1 : now / 1000, still.matches);
+  }
+  if (scene !== 'game') return;
   view.talk = now < talkEnd ? talk : ''; view.who = who; view.still = still.matches; view.t = still.matches ? 9999 : now - t0;
   const k = cv.width / Draw.size(lv)[0]; ctx.setTransform(k, 0, 0, k, 0, 0);
-  Draw.frame(ctx, view, now); requestAnimationFrame(loop);
+  Draw.frame(ctx, view, now);
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ n: LEVELS[n].id, moves: hist.map(h => h.d) }));
+Story.addIntros(CHAPTERS.map((c, i) => [`第${'一二三四五六七八九'[i]}章`, c[0]]));
 const start = d => {
-  d ||= save.run;
+  const live = !!d; d ||= save.run;
   Draw.portrait($('me')); Draw.portrait($('duo'), true);
-  const at = LEVELS.findIndex(l => l.id === (d?.n ?? save.at)), ok = at >= 0 && isOpen(chap(at)); if (!ok) d = null;
+  const at = LEVELS.findIndex(l => l.id === (d?.n ?? save.at)), ok = at >= 0 && isOpen(at); if (!ok) d = null;
   load(ok ? at : todo());
   for (const m of d?.moves || []) { const r = Engine.move(lv, s, m); if (r.no) break; hist.push({ s, d: m }); s = r.s; }
-  rest(); hud(); if (hist.length) say('接着刚才那局。不想继续的话，点「重来」。'); if (Engine.won(lv, s)) win(); else check();
-  ro.observe($('play')); addEventListener('resize', fit); requestAnimationFrame(loop);
+  rest(); hud(); if (hist.length) say('接着刚才那局。不想继续的话，点「重来」。'); show(live ? 'game' : 'title'); if (Engine.won(lv, s)) win(); else check();
+  ro.observe($('play')); addEventListener('resize', fit); document.fonts?.addEventListener('loadingdone', () => { if (scene === 'map') picture(); }); requestAnimationFrame(loop);
 };
 hot?.ready ? hot.ready(start) : start(hot?.data);
 }

@@ -153,33 +153,40 @@ function sound(ac) {
   const note = (m, d = 1.6, v = .13) => { const f = 440 * 2 ** ((m - 69) / 12); for (const [h, w, l] of [[1, v, d], [2, v * .3, d * .5]]) { const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime; o.type = 'triangle'; o.frequency.value = f * h; a.gain.setValueAtTime(.001, t); a.gain.linearRampToValueAtTime(w, t + .012); a.gain.exponentialRampToValueAtTime(.001, t + l); o.connect(a).connect(out); o.start(t); o.stop(t + l); } };
   const noise = (d, hz, v) => { const t = ac.currentTime, b = ac.createBuffer(1, Math.ceil(ac.sampleRate * d), ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 3; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = hz; a.gain.value = v; s.connect(f).connect(a).connect(out); s.start(t); };
   const meow = (len = .5, v = .22) => { const o = ac.createOscillator(), f = ac.createBiquadFilter(), a = ac.createGain(), t = ac.currentTime; o.type = 'sawtooth'; f.type = 'bandpass'; f.Q.value = 3; o.frequency.setValueAtTime(480, t); o.frequency.linearRampToValueAtTime(760, t + len * .3); o.frequency.linearRampToValueAtTime(420, t + len); f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1900, t + len * .35); f.frequency.linearRampToValueAtTime(600, t + len); a.gain.setValueAtTime(.001, t); a.gain.linearRampToValueAtTime(v, t + .08); a.gain.linearRampToValueAtTime(.001, t + len); o.connect(f).connect(a).connect(out); o.start(t); o.stop(t + len + .02); };
+  const mute = () => { const t = ac.currentTime; out.gain.setValueAtTime(1, t); out.gain.linearRampToValueAtTime(0, t + .15); };
+  return { note, noise, meow, mute };
+}
+// 结局的配乐和音效：[时间, 动作]
+function endSound({ note, noise, meow }) {
   const ev = [];
   for (let t = .4, i = 0; t < 21.6; t += [.11, .13, .1, .17, .12, .42, .1, .15, .6][i++ % 9]) ev.push([t, () => noise(.025, 1800 + i % 3 * 700, .07)]);
   for (const [t, m] of [[.8, 57], [1.8, 64], [2.8, 60], [5, 57], [7.2, 62], [9.4, 57], [10.2, 60], [11, 64], [11.8, 62], [12.6, 60], [14.2, 52], [16, 53]]) ev.push([t, () => note(m)]);
   for (const t of [18.3, 19.4, 20.6]) ev.push([t, () => noise(.16, 500, .09)]);
   ev.push([5.2, () => meow()], [10, () => meow(.8)], [22.1, () => { noise(.35, 2200, .4); [98, 102, 106, 100].forEach(m => note(m, .3, .05)); }], [26.2, () => meow(.35, .14)], [38.6, () => meow(.4, .14)], [49.3, () => meow(.4, .16)]);
   for (const [t, m] of [[24.9, 60], [25.3, 64], [25.7, 67], [26.1, 72], [27.6, 65], [28, 69], [28.4, 72], [29.3, 67], [29.7, 71], [30.1, 74], [31.4, 57], [32.4, 64], [33.4, 60], [34.4, 65], [35.4, 69], [36.2, 71], [37, 60], [37, 64], [37.5, 67], [38, 72], [38.8, 76], [39.8, 65], [40.3, 69], [40.8, 72], [41.5, 67], [43, 62], [45.6, 64], [46.2, 67], [47.8, 60], [47.8, 64], [47.8, 67], [48.2, 72], [48.6, 76], [49.2, 79]]) ev.push([t, () => note(m, 2.2)]);
-  return { ev: ev.sort((a, b) => a[0] - b[0]), stop() { const t = ac.currentTime; out.gain.setValueAtTime(1, t); out.gain.linearRampToValueAtTime(0, t + .15); } };
+  return ev;
 }
 
 const CSS = `#story{position:fixed;inset:0;z-index:20;background:#0b0a12;color:#fff6e0;display:grid;align-content:center;justify-items:center;gap:14px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #story canvas{display:block;cursor:inherit;touch-action:manipulation}#story p{margin:0;min-height:34px;font:23px/34px "ZCOOL KuaiLe","PingFang SC",sans-serif;text-align:center;padding:0 16px}
 #story button{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));color:#fff6e0;background:#ffffff26;box-shadow:none;border:0;border-radius:12px;min-height:46px;padding:0 16px;font:700 16px/1 "PingFang SC",sans-serif;cursor:pointer}`;
 globalThis.Story = {
-  END, SHOTS,
-  // 播放结局。ac 是已经由点击唤醒的 AudioContext，静音时传 null；播完或跳过后调用 done
-  play({ ac = null, done = () => {} } = {}) {
-    const el = document.createElement('div'); el.id = 'story'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '监控录像');
+  // 每段动画：{ end 总长, marks 点一下跳到的时间, caps 字幕, draw(ctx, W, H, T, calm), sound }；章节片头在 intro.js
+  reels: { end: { name: '监控录像', end: END, marks: SHOTS.map(s => s[0]), caps: CAPS, draw, sound: endSound } },
+  // 播放一段动画。ac 是已经由点击唤醒的 AudioContext，静音时传 null；播完或跳过后调用 done
+  play({ reel = 'end', ac = null, done = () => {} } = {}) {
+    const R = this.reels[reel];
+    const el = document.createElement('div'); el.id = 'story'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', R.name);
     el.innerHTML = `<style>${CSS}</style><canvas aria-hidden="true"></canvas><p aria-live="polite"></p><button>跳过</button>`; document.body.append(el);
-    const page = document.querySelector('main'); if (page) page.inert = true; el.tabIndex = -1; el.style.outline = 'none'; el.focus();   // 播放时底下的按钮不能被按到
-    const cv = el.querySelector('canvas'), cap = el.querySelector('p'), ctx = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, au = ac && sound(ac);
+    const under = [...document.body.children].filter(x => x !== el && !x.inert); under.forEach(x => { x.inert = true; }); el.tabIndex = -1; el.style.outline = 'none'; el.focus();   // 播放时底下的按钮不能被按到
+    const cv = el.querySelector('canvas'), cap = el.querySelector('p'), ctx = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, au = ac && sound(ac), ev = au ? R.sound(au) : [];
     let T = 0, last = 0, raf = 0, ended = false;
     const fit = () => { const w = innerWidth, h = innerHeight - 120, r = Math.max(w < h ? 1.0 : 1.4, Math.min(16 / 9, w / h)), cw = Math.min(w, h * r), d = Math.min(2, devicePixelRatio || 1); cv.style.width = cw + 'px'; cv.style.height = cw / r + 'px'; cv.width = Math.round(cw * d); cv.height = Math.round(cw / r * d); };
-    const show = () => { draw(ctx, cv.width, cv.height, T, calm); const c = CAPS.find(([a, b]) => T >= a && T < b)?.[2] || ''; if (cap.textContent !== c) cap.textContent = c; };
-    const end = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); au?.stop(); removeEventListener('resize', fit); removeEventListener('keydown', keys, true); el.remove(); if (page) page.inert = false; done(); };
-    const seek = t => { T = t; show(); }, next = () => { const s = SHOTS.find(s => s[0] > T + .05); s ? seek(s[0]) : end(); };
+    const show = () => { R.draw(ctx, cv.width, cv.height, T, calm); const c = R.caps.find(([a, b]) => T >= a && T < b)?.[2] || ''; if (cap.textContent !== c) cap.textContent = c; };
+    const end = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); au?.mute(); removeEventListener('resize', fit); removeEventListener('keydown', keys, true); el.remove(); under.forEach(x => { x.inert = false; }); done(); };
+    const seek = t => { T = t; show(); }, next = () => { const m = R.marks.find(m => m > T + .05); m ? seek(m) : end(); };
     const keys = e => { if (e.metaKey || e.ctrlKey || e.altKey || e.code === 'Tab') return; e.stopPropagation(); if (e.code === 'Escape') end(); else if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); next(); } };
-    const loop = now => { const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; const p = T; T += dt; if (au) for (const [t, f] of au.ev) if (t > p && t <= T) f(); if (T >= END) return end(); show(); raf = requestAnimationFrame(loop); };
+    const loop = now => { const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; const p = T; T += dt; for (const [t, f] of ev) if (t > p && t <= T) f(); if (T >= R.end) return end(); show(); raf = requestAnimationFrame(loop); };
     el.querySelector('button').addEventListener('click', e => { e.stopPropagation(); end(); }); el.addEventListener('click', next); addEventListener('keydown', keys, true); addEventListener('resize', fit);
     fit(); show(); raf = requestAnimationFrame(loop);
     return { seek, end, pause: () => cancelAnimationFrame(raf), get T() { return T; } };
