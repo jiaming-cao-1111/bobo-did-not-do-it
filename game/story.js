@@ -11,8 +11,8 @@ const SHOTS = [
   [21.8, [100, -10, 250, 141], [100, -10, 250, 141]],    // 黑屏，哐当
   [23, [25, -30, 330, 186], [30, -30, 300, 169]],        // 终于回头了
   [27.4, [50, -44, 230, 129], [50, -46, 210, 118]],      // 啵啵学会了一件事
-  [31, [896, -34, 300, 169], [896, -36, 282, 159]],      // 录像放完了，回到现在
-  [39.2, [925, -18, 340, 191], [925, -18, 334, 188]],    // CMY：杯子呢？
+  [31, [0, 0, 340, 191], [0, 0, 340, 191]],              // 回到现在的客厅：这一段画在 intro.js 的 after 里
+  [39.2, [0, 0, 340, 191], [0, 0, 340, 191]],            // CMY 来了，也在 after 里
   [54.6, [900, -30, 340, 191], [900, -30, 340, 191]],    // 片名
 ];
 const CAPS = [[.6, 4.4, '第一只杯子碎掉的那天晚上，CJM 在加班。'], [9.2, 13.3, '啵啵等了很久。'], [24.8, 27.2, '这是今晚，CJM 第一次看它。'], [27.8, 30.8, '啵啵学会了一件事。'], [31.5, 33.4, '录像放完了。']];
@@ -27,42 +27,9 @@ function draw(ctx, W, H, T, calm) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0a12'; g.fillRect(0, 0, W, H);
   const text = (s, x, y, size, c, a = 'center') => { g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; g.textAlign = a; g.fillStyle = c; g.fillText(s, x, y); };
 
-  const say = (s, X, Y, a, b, size = 21, dx = 0) => {   // dx：气泡往旁边挪，尖角还指着说话的人
+  const say = (s, X, Y, a, b, size = 21) => {
     if (!on(a, b)) return; const p = calm ? 1 : Math.min(1, (T - a) / .16); g.save(); g.translate(X, Y); g.scale(.7 + .3 * p, .7 + .3 * p);
-    g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const w = g.measureText(s).width + 24, h = size + 17; box(dx - w / 2, -h - 9, w, h, 13, '#fff'); poly('#fff', [-7, -11], [7, -11], [0, 1]); text(s, dx, -19, size, '#2a2230'); g.restore();
-  };
-  // ---- 沙发场景：中心在 x = 900 ----
-  const sofa = () => {
-    g.fillStyle = '#c3bab0'; g.fillRect(200, -800, 1400, 870); g.fillStyle = '#f7f4ee'; g.fillRect(200, 62, 1400, 9);
-    g.fillStyle = '#bb9878'; g.fillRect(200, 71, 1400, 800); g.fillStyle = '#a88464'; for (let n = 0; n < 16; n++) g.fillRect(200, 71 + n * 26 + n * n, 1400, 2);
-    box(846, -168, 108, 76, 3, '#26222d'); box(852, -162, 96, 64, 1, '#ffca3a'); g.save(); g.translate(900, -112); g.scale(.62, .62); cat(0, 0, 'down', 1000, 0, false, {}); g.restore();
-    guitar(748, 84); torch(1062, 88); oval(900, 108, 190, 26, '#e5d8c5');
-    const tt = calm ? 1000 : ms, pal = seg(39.4, 40.8), down = seg(33.6, 34.2), pat = seg(35.4, 36.1), cx = 926;
-    oval(900, 84, 128, 15, '#5a2b1a33');
-    box(790, -46, 220, 96, 18, '#5d6068'); box(797, -41, 206, 14, 7, '#747880'); g.fillStyle = '#555861'; g.fillRect(899, -28, 2, 40);
-    g.save(); g.beginPath(); g.rect(700, -200, 400, 214); g.clip();            // 只画上半身，坐着的腿和裙子在沙发前面另画
-    owner(868, 58, 'right', tt, 0, { mouth: down ? 'smile' : '', brow: on(41, 45.4) ? 2 : 0, x: T > 40.6 && T < 54.6 ? 1.6 : down ? .6 : 0, y: T > 40.6 ? -.4 : down ? .6 : 1.4, reach: 2 }); g.restore();
-    box(808, 12, 184, 30, 8, '#868b95'); box(808, 36, 184, 40, 6, '#6b6f78'); g.fillStyle = '#5d6068'; g.fillRect(899, 14, 2, 24);
-    // 坐着的裙摆：从腰盖过膝盖，垂到沙发前面
-    oval(870, 85, 38, 6, '#5a2b1a44'); for (const X of [857, 879]) { box(X - 5, 60, 10, 20, 4, '#2b2531'); oval(X + 2, 81, 10, 5.5, '#4a4048'); }
-    g.fillStyle = '#1f1b25'; g.beginPath(); g.moveTo(855, 6); g.bezierCurveTo(836, 14, 831, 26, 833, 66); g.lineTo(903, 66); g.bezierCurveTo(905, 26, 900, 14, 881, 6); g.closePath(); g.fill();
-    for (let n = 0; n < 8; n++) oval(837.5 + n * 8.7, 67, 5.4, 4.5, '#37313f'); for (let n = 0; n < 7; n++) oval(841 + n * 9, 45, 5.6, 4.2, '#37313f');
-    line('#544c5e', 1.5, () => { g.moveTo(860, 12); g.quadraticCurveTo(850, 24, 849, 62); g.moveTo(876, 12); g.quadraticCurveTo(887, 24, 887, 62); });
-    for (const X of [784, 988]) { box(X, -14, 28, 92, 11, '#6b6f78'); box(X + 3, -12, 22, 9, 5, '#858a93'); }
-    // 左手：先举着手机看，看完放到腿上
-    const px = lerp(884, 868, down), py = lerp(-4, 27, down); g.save(); g.translate(px + 2, py - 9 * (1 - down)); g.rotate(lerp(.1, 1.5, down)); box(-8, -14, 16, 28, 3.5, '#26222d'); box(-6, -11.5, 12, 23, 2, down < .5 ? '#9fd0ff' : '#454a59'); g.restore(); arm(856, -10, px, py);
-    // 啵啵：CMY 一问就心虚，听到 CJM 替它顶下来才放心
-    const nervous = on(43.2, 47.6), happy = on(36.8, 40.4) || T > 50.6;
-    oval(cx + 3, 33, 24, 7, '#2a100844');
-    cat(cx, 22, 'down', tt, 0, happy, { x: nervous ? (T < 45.6 ? 4.5 : -4.5) : T > 40.4 && T < 45 ? 4 : -3.5, y: nervous ? 0 : -1, wide: nervous ? 2.4 : 1.4 });
-    { const s = calm || pat < 1 || T > 40.6 ? 0 : Math.sin(ms / 230) * 4; arm(880, -10, lerp(894, cx - 9 + s, pat ** 3), lerp(28, -42 + Math.abs(s) * .3, Math.min(1, pat * 1.5)), { pat: pat > .5 ? 1 : 0 }); }
-    if (pal) friend(lerp(1130, 1046, pal), 88 - (pal < 1 ? Math.abs(Math.sin(pal * 12)) * 3 : 0), 'left', tt, pal < 1 ? Math.sin(pal * 24) * 3 : 0);
-    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(242,216,192)'; g.fillRect(200, -800, 1400, 1700); g.globalCompositeOperation = 'screen'; const l = g.createRadialGradient(1062, 0, 0, 1062, 0, 130); l.addColorStop(0, 'rgba(255,186,100,.4)'); l.addColorStop(1, '#0000'); g.fillStyle = l; g.fillRect(900, -160, 330, 330); g.restore();
-    if (on(36.8, 40.4) || T > 51) for (let n = 0; n < 3; n++) { const q = calm ? .4 : (T / 2 + n / 3) % 1; g.globalAlpha = 1 - q; heart(cx - 14 + n * 15, -62 - q * 26, 5 + n % 2 * 2, '#e5432f'); } g.globalAlpha = 1;
-    say('原来你摔杯子，', 868, -60, 34, 35.7, 15); say('是想让我陪你玩啊。', 868, -60, 35.9, 38.4, 15);
-    say('为什么你家的杯子全没了？', 1046, -40, 41, 43, 15, -52); say('是不是啵啵干的？', 1046, -40, 43.2, 45.2, 15, -24);
-    say('不是啵啵干的。', 866, -60, 45.6, 47.4, 17); say('是我不小心摔碎的。', 866, -60, 47.6, 49.4, 15); say('我以后会小心翼翼的，不会再摔碎了。', 866, -60, 49.6, 52.4, 15, 46);
-    say('……行吧。', 1046, -28, 52.7, 54.3, 15, -6);
+    g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const w = g.measureText(s).width + 24, h = size + 17; box(-w / 2, -h - 9, w, h, 13, '#fff'); poly('#fff', [-7, -11], [7, -11], [0, 1]); text(s, 0, -19, size, '#2a2230'); g.restore();
   };
   if (i === 5) {                                 // 黑屏：只给声音和一个词
     const a = cl((T - 22.1) / .08); if (T < 22.1) return;
@@ -74,7 +41,7 @@ function draw(ctx, W, H, T, calm) {
     g.translate(W / 2, H / 2); g.scale(u, u); text('不是啵啵干的', 0, 62, 54, '#2a2230'); g.scale(1.25, 1.25); cat(0, -12, 'down', 1000, 0, T > 56, {}); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = seg(56.2, 57); text('我们和啵啵的作品', W / 2, H / 2 + 92 * u, 15 * u, '#2a2230'); g.globalAlpha = 1; return;
   }
   g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-cx, -cy);
-  if (i >= 8) sofa(); else {
+  {
 
   // ---- 房间 ----
   g.fillStyle = '#c3bab0'; g.fillRect(-700, -800, 1400, 880);
