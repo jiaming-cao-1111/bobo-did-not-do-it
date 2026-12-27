@@ -10,17 +10,17 @@ const SHOTS = [
   [17.4, [100, -14, 270, 152], [112, -10, 250, 141]],    // 推
   [21.8, [100, -10, 250, 141], [100, -10, 250, 141]],    // 黑屏，哐当
   [23, [25, -30, 330, 186], [30, -30, 300, 169]],        // 终于回头了
-  [27.4, [84, -44, 230, 129], [84, -46, 210, 118]],      // 啵啵学会了一件事
+  [27.4, [50, -44, 230, 129], [50, -46, 210, 118]],      // 啵啵学会了一件事
   [31, [900, -14, 380, 214], [900, -16, 340, 191]],      // 推完就回沙发，等 cjm
   [37, [896, -30, 250, 141], [896, -32, 230, 129]],      // 终于坐下来陪它
   [42.4, [925, -30, 340, 191], [925, -30, 330, 186]],    // CMY：杯子呢？
   [47.6, [900, -30, 340, 191], [900, -30, 340, 191]],    // 片名
 ];
 const CAPS = [[.6, 4.4, '第一只杯子碎掉的那天晚上，cjm 在加班。'], [9.2, 13.3, '啵啵等了很久。'], [24.8, 27.2, '这是今晚，cjm 第一次看它。'], [27.8, 30.8, '啵啵学会了一件事。'], [31.4, 33.8, '后来每次推完，它都跑回沙发。'], [34, 36.9, '不是躲起来，是在等 cjm。'], [39.8, 42.2, '那天以后，cjm 都早早关上电脑。']];
-const cat0 = 84;                                 // 啵啵在桌上的位置
+const cat0 = 84, near = 24;                      // 啵啵在桌上的位置；near 是凑到 cjm 手边
 
 function draw(ctx, W, H, T, calm) {
-  const K = Draw.kit(ctx), { box, oval, poly, line, heart, cat, owner, cup, puddle, torch, guitar, chair, ease, cl, lerp } = K, g = ctx;
+  const K = Draw.kit(ctx), { box, oval, poly, line, heart, arm, cat, owner, cup, puddle, torch, guitar, chair, ease, cl, lerp } = K, g = ctx;
   const seg = (a, b) => ease(cl((T - a) / (b - a))), on = (a, b) => T >= a && T < b, ms = T * 1000;
   let i = SHOTS.length - 1; while (SHOTS[i][0] > T) i--;
   const [t0, A, B] = SHOTS[i], k = calm ? 0 : ease(cl((T - t0) / ((SHOTS[i + 1]?.[0] ?? END) - t0))), [cx, cy, cw, ch] = A.map((a, n) => lerp(a, B[n], k));
@@ -50,7 +50,7 @@ function draw(ctx, W, H, T, calm) {
     const cx = 926, wait = T < 37, peek = seg(34.8, 35.2), happy = on(38.6, 42.4) || (T > 45 && T < 46.2);
     oval(cx + 3, 33, 24, 7, '#2a100844');
     cat(cx, 22, 'down', tt, 0, happy || (wait && T < 34.8), wait ? { x: -4, lid: .45 * (1 - peek), wide: peek } : { x: T > 46.2 ? 0 : T > 42.8 ? 4 : -3.5, wide: 1.5 });
-    if (sit) { const s = calm || T > 42.4 ? 0 : Math.sin(ms / 230) * 4, hx = cx - 5 + s, hy = -34; line('#1f1b25', 13, () => { g.moveTo(882, -12); g.quadraticCurveTo(900, -22, hx - 13, hy + 3); }); line('#37313f', 5, () => { g.moveTo(hx - 13, hy - 2); g.lineTo(hx - 13, hy + 8); }); oval(hx - 2, hy, 11, 6.5, '#f3d0b5'); }
+    if (sit) { const s = calm || T > 42.4 ? 0 : Math.sin(ms / 230) * 4, hx = cx - 9 + s; arm(880, -10, hx, -42 + Math.abs(s) * .3, { pat: 1 }); }
     if (T >= 34.6 && !sit) owner(lerp(690, 770, come), 88 - Math.abs(Math.sin(come * 12)) * 3, 'right', tt, come < 1 ? Math.sin(come * 24) * 3 : 0, { mouth: 'smile' });
     if (pal && T < 47.6) friend(lerp(1130, 1046, pal), 88 - (pal < 1 ? Math.abs(Math.sin(pal * 12)) * 3 : 0), 'left', tt, pal < 1 ? Math.sin(pal * 24) * 3 : 0);
     g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = wait ? 'rgb(196,178,196)' : 'rgb(242,216,192)'; g.fillRect(200, -800, 1400, 1700); g.globalCompositeOperation = 'screen'; const l = g.createRadialGradient(1062, 0, 0, 1062, 0, 130); l.addColorStop(0, 'rgba(255,186,100,.4)'); l.addColorStop(1, '#0000'); g.fillStyle = l; g.fillRect(900, -160, 330, 330); g.restore();
@@ -114,8 +114,8 @@ function draw(ctx, W, H, T, calm) {
   }
   else if (T < 17.4) { d = 'down'; const c = seg(15.4, 15.8); m = { x: lerp(-4, 4.5, c), y: lerp(-1, 2, c), lid: c ? .12 * (1 - c) : .4, wide: c * 1.5 }; }
   else if (T < 21.8) { d = 'down'; const c = Math.max(seg(17.8, 18.1) * (1 - seg(20.95, 21.1)), 0); m = { x: lerp(4.5, -4.5, c), y: lerp(2, -1, c), lid: .22 * c, wide: 1 }; if (T > 20.95) m.x = 4.5; m.reach = true; }
-  else if (T < 27.4) { happy = T > 26; m = { x: -3.5, wide: T < 25 ? 3 : 2 }; }
-  else { d = 'down'; m = { x: lerp(-3, 4.5, seg(29.6, 30)), y: 1, wide: 1.5 }; happy = T < 29; }
+  else if (T < 27.4) { const c = seg(24.2, 25.2); x = lerp(cat0, near, c); y = 10 - (c > 0 && c < 1 ? Math.abs(Math.sin(c * 9.42)) * 4 : 0); happy = T > 26; m = { x: -3.5, wide: T < 25 ? 3 : 2 }; }
+  else { x = near; d = 'down'; m = { x: lerp(-3, 4.5, seg(29.6, 30)), y: 1, wide: 1.5 }; happy = T < 29; }
   oval(x + 3, y + 19, 24, 7, '#2a100833');
   cat(x, y, d, calm ? 1000 : ms, sq, happy, m);
   if (m.reach) {                                 // 伸爪：就是右前腿抬起来，不是多一只
@@ -123,8 +123,8 @@ function draw(ctx, W, H, T, calm) {
     line('#393442', 9, () => { g.moveTo(x + 5.5, y - 4); g.quadraticCurveTo(lerp(x + 5.5, x + 18, r), lerp(y + 6, y - 14, r), px, py - 2 * (1 - r)); }); oval(px, py + (1 - r), 7, lerp(4.5, 6, r), '#393442');
   }
   if (look) {                                    // cjm 的右手：先搭在桌上，再伸过去摸摸头
-    const r = seg(25.4, 26), s = calm ? 0 : Math.sin(ms / 210) * 5 * r, hx = lerp(16, x - 4 + s, r), hy = lerp(8, y - 54, r);
-    line('#1f1b25', 13, () => { g.moveTo(-20, -28); g.quadraticCurveTo(lerp(-6, 26, r), lerp(-16, -34, r), hx - 15, hy + 2); }); line('#37313f', 5, () => { g.moveTo(hx - 15, hy - 3); g.lineTo(hx - 15, hy + 7); }); oval(hx - 4, hy, 11, 6.5, '#f3d0b5');
+    const r = seg(24.4, 25.6), up = Math.sin(r * 3.14), s = calm ? 0 : Math.sin(ms / 210) * 4 * r;
+    arm(-22, -26, lerp(8, near - 8 + s, r) - up * 22, lerp(10, -55 + Math.abs(s) * .3, r) - up * 26, { pat: 1 });
   }
 
   // ---- 灯光：夜色盖住一切，再点亮屏幕和落地灯 ----
@@ -136,7 +136,7 @@ function draw(ctx, W, H, T, calm) {
 
   say('喵。', 84, -80, 5.2, 6.7); say('乖，马上就好。', -34, -82, 7, 8.9); say('喵——', -30, -70, 10, 11.3); say('等一下哦。', -34, -82, 11.6, 13.4); say('啵啵！！', -30, -82, 23.3, 24.8, 26);
   if (T >= 28.6) {                               // 它想明白了：杯子 → 爱心
-    const p = seg(28.6, 29), X = 144, Y = -78; g.globalAlpha = p; for (const [a, b, r] of [[116, -52, 3], [122, -60, 4.5]]) oval(a, b, r, r, '#fff'); box(X - 36, Y - 20, 80, 40, 20, '#fff');
+    const p = seg(28.6, 29), X = 104, Y = -78; g.globalAlpha = p; for (const [a, b, r] of [[70, -54, 3], [76, -62, 4.5]]) oval(a, b, r, r, '#fff'); box(X - 36, Y - 20, 80, 40, 20, '#fff');
     g.save(); g.translate(X - 15, Y + 1); g.scale(.5, .5); cup(0, 8); g.restore(); if (T > 29.3) { text('=', X + 5, Y + 6, 17, '#2a2230'); heart(X + 25, Y - 1, 9 + (calm ? 0 : Math.sin(ms / 180)), '#e5432f'); } g.globalAlpha = 1;
   }
   }

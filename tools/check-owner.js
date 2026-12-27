@@ -1,7 +1,7 @@
 // 检查主人是否真的有用：照“没人看着”的最短路线走，被盯住就原地等，看能不能混过去
 require('../game/engine.js'); require('../game/levels.js');
 LEVELS.forEach((l, i) => {
-  const { lv, s } = Engine.parse(l.map); if (!s.own.length) return;
+  const { lv, s } = Engine.parse(l.map); if (!s.own.some(o => !o.pal)) return;
   lv.blind = true; const path = Engine.solve(lv, s).path; lv.blind = false;
   let c = s, waits = 0, stop = '';
   for (const d of path) {

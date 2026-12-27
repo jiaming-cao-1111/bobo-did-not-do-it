@@ -110,13 +110,14 @@ function chair(x, y) {                         // 黑色办公椅
   box(x - 28, y - 24, 56, 16, 8, '#2f2b38'); box(x - 25, y - 23, 50, 6, 4, '#4a4456'); box(x - 36, y - 44, 11, 7, 3, '#17141c'); box(x + 25, y - 44, 11, 7, 3, '#17141c'); g.fillStyle = '#17141c'; g.fillRect(x - 32, y - 40, 4, 22); g.fillRect(x + 28, y - 40, 4, 22);
 }
 const obstacle = (x, y, k) => [torch, chair, electric, guitar, mic][k](x, y);   // 都是走不过去的
-function bed(x, y) {                          // 啵啵的窝：灰沙发，米色靠枕，焦糖色毯子
-  shade(x, y + 26, 46);
-  box(x - 45, y - 42, 90, 62, 12, '#5d6068'); box(x - 41, y - 40, 82, 10, 6, '#747880');
-  box(x - 45, y - 18, 17, 56, 7, '#6b6f78'); box(x + 28, y - 18, 17, 56, 7, '#6b6f78'); box(x - 43, y - 17, 13, 7, 4, '#858a93'); box(x + 30, y - 17, 13, 7, 4, '#858a93');
-  box(x - 29, y - 8, 58, 34, 6, '#868b95'); box(x - 29, y + 22, 58, 14, 4, '#5d6068');
-  poly('#b8733a', [x + 6, y - 40], [x + 40, y - 40], [x + 38, y + 4], [x + 25, y + 16], [x + 12, y + 2]); poly('#efe3cf', [x + 6, y - 40], [x + 13, y - 40], [x + 19, y + 4], [x + 12, y + 2]);
-  g.save(); g.translate(x - 13, y - 22); g.rotate(-.12); box(-16, -14, 32, 28, 6, '#e6d5b0'); box(-13, -11, 26, 22, 4, '#f0e2c2'); g.restore();
+function bed(x, y) {                          // 终点：双人小灰沙发，坐垫中间印着爪印
+  shade(x, y + 30, 47);
+  for (const k of [-36, 28]) box(x + k, y + 32, 8, 10, 2, '#4b2c1e');                            // 木脚
+  box(x - 40, y - 40, 80, 58, 11, '#5d6068');                                                     // 靠背和两个靠垫
+  for (const k of [-34, 1]) { box(x + k, y - 34, 33, 34, 7, '#7d828b'); box(x + k + 3, y - 32, 27, 5, 2.5, '#949aa3'); }
+  box(x - 34, y + 16, 68, 18, 4, '#54575f');                                                      // 底座和两个坐垫
+  for (const k of [-33, .5]) { box(x + k, y - 4, 32.5, 25, 6, '#989da6'); box(x + k + 3, y - 2, 26.5, 5, 2.5, '#adb2ba'); }
+  for (const k of [-47, 31]) { box(x + k, y - 20, 16, 55, 7.5, '#6b6f78'); box(x + k + 2, y - 18, 12, 8, 4, '#8b909a'); }   // 扶手
   oval(x, y + 13, 7, 5.5, '#e0508a'); for (const [a, b] of [[-9, 6], [-3.5, 2], [3.5, 2], [9, 6]]) oval(x + a, y + b, 2.8, 3.6, '#e0508a');
 }
 function puddle(x, y, k) {
@@ -169,6 +170,24 @@ function guitar(x, y) {                        // 立在架子上的木吉他
   for (const k of [-94, -88, -82]) { oval(x - 10, y + k, 3, 2.5, '#f3ead8'); oval(x + 10, y + k, 3, 2.5, '#f3ead8'); }
   line('#f3e3c0', 1, () => { for (const k of [-2, 0, 2]) { g.moveTo(x + k, y - 80); g.lineTo(x + k, y + 7); } });
 }
+// cjm 伸出去的一条手臂：肩、肘、手三个点，上臂和前臂长度固定，手肘自己弯；够不着就只伸到最远。返回手真正的位置
+function arm(sx, sy, hx, hy, { bend = 1, pat = 0 } = {}) {
+  const A = 25, B = 27, K = '#1f1b25', K2 = '#37313f', K3 = '#544c5e', SK = '#f3d0b5';
+  const D = Math.max(6, Math.min(A + B - 1.5, Math.hypot(hx - sx, hy - sy))), an = Math.atan2(hy - sy, hx - sx), ux = Math.cos(an), uy = Math.sin(an);
+  const q = (A * A - B * B + D * D) / (2 * D), h = Math.sqrt(Math.max(0, A * A - q * q)) * bend;
+  hx = sx + ux * D; hy = sy + uy * D; const ex = sx + ux * q - uy * h, ey = sy + uy * q + ux * h;
+  const fa = Math.atan2(hy - ey, hx - ex), c = Math.cos(fa), s = Math.sin(fa), at = (l, w) => [ex + c * l - s * w, ey + s * l + c * w];
+  line(SK, 7, () => { g.moveTo(...at(14, 0)); g.lineTo(...at(B - 3, 0)); });
+  g.save(); g.translate(hx, hy); g.rotate(pat ? .12 : fa);                                      // 手掌和手指；pat 是平着摸
+  if (pat) { oval(-1, 0, 8, 5, SK); for (const k of [-1, 0, 1]) line(SK, 4, () => { g.moveTo(3, k * 2.4); g.quadraticCurveTo(9, k * 2.4 - 1, 11.5, k * 2.6 + 2.5); }); }
+  else { oval(0, 0, 6, 5.2, SK); for (const k of [-1, 0, 1]) line(SK, 3.4, () => { g.moveTo(2, k * 3); g.lineTo(8, k * 3); }); line(SK, 3.4, () => { g.moveTo(-1, -3); g.lineTo(3, -7.5); }); }
+  g.restore();
+  line(K, 13, () => { g.moveTo(sx, sy); g.lineTo(ex, ey); }); oval(ex, ey, 6.5, 6.5, K);        // 上臂和手肘
+  poly(K, at(-3, -6), at(17, -10), at(19, 10), at(-3, 6));                                        // 喇叭袖口
+  for (const k of [-7.5, -2.5, 2.5, 7.5]) oval(...at(18, k), 3.4, 3.4, K2);
+  line(K3, 1.5, () => { g.moveTo(...at(1, -1)); g.lineTo(...at(13, -5)); g.moveTo(...at(1, 2)); g.lineTo(...at(13, 4)); });
+  return [hx, hy];
+}
 // 主人：黑色蕾丝长裙、喇叭袖、流苏围巾、挑染碎发
 // m 是过场用的表情：x/y 视线，lid 眼皮(0~1)，brow 抬眉，mouth 嘴型 'o' / 'smile'
 function owner(x, y, d, t, walk = 0, m = {}) {
@@ -192,7 +211,7 @@ function owner(x, y, d, t, walk = 0, m = {}) {
     for (let i = 0; i < 4; i++) oval(s * (20 + i * 5), -48 - i, 4, 4, K2);
     oval(s * 27, -45, 4.5, 5, SK);
   };
-  sleeve(-1); if (!m.reach) sleeve(1);
+  if (m.reach !== 2) sleeve(-1); if (!m.reach) sleeve(1);                                      // reach：这条手臂由过场自己画（2 是两条都自己画）
   // 头发和脸
   if (back) { oval(0, -113, 18, 19, H); line(HL, 2.5, () => { for (const k of [-10, -3, 5, 11]) { g.moveTo(k * .5, -131); g.quadraticCurveTo(k * 1.3, -118, k * .5, -103); } }); oval(0, -101, 7, 8, H); oval(-2, -102, 2, 5, HL); }
   else {
@@ -304,7 +323,7 @@ globalThis.Draw = {
     else { box(0, 0, w, h, 12, '#a9b5b8'); g.scale(1.5, 1.5); owner(28, 122, 'down', 1000); }
   },
   // 过场动画借用这些画法：先把画布交进来
-  kit(ctx) { g = ctx; return { box, oval, poly, line, heart, cat, owner, friend, cup, puddle, torch, guitar, chair, robot, carton, cuke, tunnel, bed, ease, cl, lerp }; },
+  kit(ctx) { g = ctx; return { box, oval, poly, line, heart, arm, cat, owner, friend, cup, puddle, torch, guitar, chair, robot, carton, cuke, tunnel, bed, ease, cl, lerp }; },
   size: lv => [(lv.w - 2) * U, (lv.h - 2) * U + TOP + 12], U, TOP,
   pos: (lv, p) => [(p % lv.w - .5) * U, (Math.floor(p / lv.w) - .5) * U + TOP],
   frame(ctx, v, now) {
@@ -325,16 +344,11 @@ globalThis.Draw = {
     const wet = p => { const [x, y] = P(p), h = lv.base[p] * L; puddle(x, y - h, sm && sm.p === p && !prev.wet.includes(p) ? cl((v.t - 280) / 160) : 1); };
     const wets = [...s.wet]; for (const e of ev) if ((e.t === 'clean' && b < 1 && prev.wet.includes(e.p)) || (e.t === 'soak' && a < 1)) wets.push(e.p);
     wets.filter(p => !lv.base[p]).forEach(wet);
-    // 机器人的路线：虚线往它要去的方向流动，两头的小圆圈是掉头的地方
+    // 机器人的路线：地上一条浅浅的线
     s.bots.forEach((o, i) => {
-      const { d, ahead, back } = Engine.route(lv, s, i); if (!ahead.length) return;
-      const [x, y] = P(o.p), [ax, ay] = P(ahead[ahead.length - 1]), [bx, by] = P(back.length ? back[back.length - 1] : o.p), [i1, j1] = Engine.DIRS[d], C = '#0f7f88';
-      const path = (c, w, u, q, X, Y) => line(c, w, () => { g.moveTo(u, q); g.lineTo(X, Y); });
-      g.lineCap = 'round'; path('#ffffffb0', 11, bx, by, ax, ay);
-      g.save(); g.setLineDash([12, 12]); g.lineDashOffset = v.still ? 0 : -now / 45; g.globalAlpha = .38; path(C, 5, bx, by, x, y); g.globalAlpha = 1; path(C, 5, x, y, ax, ay); g.restore();
-      for (const [X, Y] of [[ax, ay], [bx, by]]) { oval(X, Y, 11, 11, '#fff'); oval(X, Y, 8, 8, C); oval(X, Y, 3.5, 3.5, '#fff'); }
-      const [nx, ny] = P(ahead[0]), mx = (x + nx) / 2 + i1 * 12, my = (y + ny) / 2 + j1 * 12;      // 下一步往哪边
-      const tri = (k, c) => poly(c, [mx + i1 * k, my + j1 * k], [mx - i1 * k * .7 - j1 * k, my - j1 * k * .7 - i1 * k], [mx - i1 * k * .7 + j1 * k, my - j1 * k * .7 + i1 * k]); tri(20, '#fff'); tri(14, C);
+      const { ahead, back } = Engine.route(lv, s, i); if (!ahead.length) return;
+      const [ax, ay] = P(ahead[ahead.length - 1]), [bx, by] = P(back.length ? back[back.length - 1] : o.p);
+      g.lineCap = 'round'; g.globalAlpha = .3; line('#0f7f88', 6, () => { g.moveTo(bx, by); g.lineTo(ax, ay); }); g.globalAlpha = 1;
     });
     // 主人的视线范围
     const near = s.caught ? [] : Engine.reach(lv, s), see = [...new Set([...Engine.sight(lv, s), ...near])];
@@ -365,8 +379,11 @@ globalThis.Draw = {
       add(Math.max(y, w), 6, () => cup(lerp(u, x, Math.min(1, k * 1.3)), lerp(w, y, Math.min(1, k * 1.3)) - lerp(h0, h1, k * k) - Math.sin(k * 3.14) * 10, k * 2.4));
     }
     s.own.forEach((o, i) => {
-      const [x, y] = P(o.p), [u, w] = P(prev.own[i].p), X = lerp(u, x, b), Y = lerp(w, y, b);
-      add(Math.max(Y, b < 1 ? Math.max(w, y) : 0), 2, () => (o.pal ? friend : owner)(X, Y - (b < 1 ? Math.abs(Math.sin(b * 3.14)) * 4 : 0), o.d, v.still ? 1000 : now, b < 1 ? Math.sin(b * 6.28) * 3 : 0, s.caught && b >= .6));
+      // 猫走一步，人走半格：迈到一半时脚是分开的，下一步接着走完，看起来是连着走
+      const mid = o => { const [x, y] = P(o.p), [u, w] = P(o.to < 0 ? o.p : o.to); return [(x + u) / 2, (y + w) / 2]; };
+      const [x, y] = mid(o), [u, w] = mid(prev.own[i]), c = cl(v.t / 230), X = lerp(u, x, c), Y = lerp(w, y, c), go = c < 1 && (u !== x || w !== y);
+      const leg = q => q.to < 0 ? 0 : (q.p % lv.w + Math.floor(q.p / lv.w)) % 2 ? 4 : -4;
+      add(Math.max(Y, go ? Math.max(w, y) : 0), 2, () => (o.pal ? friend : owner)(X, Y - (go ? Math.sin(c * 3.14) * 3 : 0), o.d, v.still ? 1000 : now, lerp(leg(prev.own[i]), leg(o), c), o.pal ? s.caught && b >= .6 : {}));
       const lost = !o.pal && o.at < 0;
       if (lost && b >= 1) add(Y, 3, () => {      // 跟丢了：头顶一个问号
         const j = v.still ? 0 : Math.sin(now / 260) * 3; oval(X - 34, Y - 94 + j, 17, 17, '#2a2230'); oval(X - 34, Y - 94 + j, 14, 14, '#ffca3a');
@@ -375,10 +392,6 @@ globalThis.Draw = {
       if (!o.pal && o.at >= 0 && o.at !== s.cat && b >= 1) {   // 最后看见啵啵的地方
         const [ax, ay] = P(o.at), ah = hb(s, o.at) * L; add(ay, 2, () => { g.globalAlpha = .75; g.setLineDash([9, 7]); g.strokeStyle = '#2a2230'; g.lineWidth = 3.5; g.beginPath(); g.ellipse(ax, ay - ah + 8, 27, 20, 0, 0, 7); g.stroke(); g.setLineDash([]); g.fillStyle = '#2a2230'; g.font = 'bold 28px "PingFang SC",sans-serif'; g.textAlign = 'center'; g.fillText('?', ax, ay - ah + 18); g.globalAlpha = 1; });
       }
-      if (o.go && !lost && b >= 1 && !s.caught) add(Y, 3, () => {          // 脚印：下一步 cjm 会动
-        oval(X - 36, Y - 92, 17, 17, '#fff'); oval(X - 36, Y - 92, 14, 14, '#e5432f');
-        for (const [i, j] of [[-5, 3], [5, -3]]) { oval(X - 36 + i, Y - 94 + j, 3.2, 4.6, '#fff'); oval(X - 36 + i, Y - 87 + j, 2.4, 2.2, '#fff'); }
-      });
       const text = !o.pal && v.bump?.no === 'seen' && now - v.bump.at < 1100 ? '嗯？' : v.who === i ? v.talk : '';
       if (text) add(9999, 1, () => bubble(text, X, Y - 122, W));
     });

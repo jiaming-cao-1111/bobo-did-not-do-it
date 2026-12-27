@@ -24,10 +24,8 @@ function stage(ctx, W, H, T, calm, title, play, z = Math.min(W / 470, H / 264), 
     g.save(); g.translate(X, Y); g.scale(.7 + .3 * p, .7 + .3 * p); box(bx - X - w / 2, -h - 9, w, h, 13, '#fff'); poly('#fff', [-7, -11], [7, -11], [0, 1]); text(s, bx - X, -19, size, '#2a2230'); g.restore(); }); };
   // 走路：返回 [x, 迈步幅度, 颠一下的高度]
   const walk = (a, b, from, to) => { const k = seg(a, b), x = lerp(from, to, k), go = k > 0 && k < 1; return [x, go ? Math.sin(x / 9) * 3 : 0, go ? Math.abs(Math.sin(x / 9)) * 3 : 0]; };
-  // cjm 伸出去拿东西的那只手
-  const arm = (x, hx, hy) => { line('#1f1b25', 12, () => { g.moveTo(x + 12, 32); g.quadraticCurveTo(x + 18, 56, hx - 8, hy); }); oval(hx - 2, hy, 6, 6, '#f3d0b5'); };
   const jump = (a, b, x0, y0, x1, y1, up = 46) => { const k = cl((t - a) / (b - a)); return [lerp(x0, x1, k), lerp(y0, y1, k) - Math.sin(k * Math.PI) * up]; };
-  play({ ...K, g, t, now, calm, seg, on, say, walk, arm, jump, text }); bubbles.forEach(f => f());
+  play({ ...K, g, t, now, calm, seg, on, say, walk, jump, text }); bubbles.forEach(f => f());
   // 章名和圆形转场
   const r = calm ? (t > 0 ? 9 : 0) : ease(cl((T - CARD + .25) / .6)) * 1.2, R = Math.hypot(W, H) / 2;
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -52,32 +50,43 @@ const tease = ({ cat, cup, puddle, line, oval, poly, g, seg, on, now, t, lerp })
 Story.title = (ctx, W, H, t, calm) => stage(ctx, W, H, 100 * LOOP + CARD + t % LOOP, calm, null, k => tease({ ...k, t: t % LOOP, on: (a, b) => t % LOOP >= a && t % LOOP < b, seg: (a, b) => k.ease(k.cl((t % LOOP - a) / (b - a))) }), W < H ? W / 280 : Math.min(W / 440, H / 330), W < H ? 112 : 20);
 const S = {
   // 一：cjm 放下杯子就走了
-  1: { len: 7.4, marks: [1.9, 4.2], pic: 5.9, play({ cat, owner, cup, seg, say, walk, arm, now, t, lerp }) {
-    const inn = walk(.1, 1.6, -280, 62), out = walk(4.3, 5.7, 62, -290), a = t < 4.2 ? inn : out, put = seg(1.7, 2.1);
+  1: { len: 7.4, marks: [1.9, 4.2], pic: 5.9, play({ cat, owner, cup, arm, seg, say, walk, now, t, lerp }) {
+    const inn = walk(.1, 1.6, -280, 46), out = walk(4.3, 5.7, 46, -290), a = t < 4.2 ? inn : out, put = seg(1.7, 2.1), down = seg(2.3, 2.7);
     cat(...SOFA, 'down', now, 0, t < 5.6, t < 5.6 ? {} : { x: 4.6, y: -1, wide: 1.5 });
-    if (put >= 1) cup(118, 20);
-    owner(a[0], FLOOR - a[2], t < 4.2 ? 'right' : 'left', now, a[1], { reach: t < 2.4, mouth: 'smile' });
-    if (t < 2.4) { const hx = lerp(a[0] + 38, 104, put), hy = lerp(64, 22, put); if (put < 1) cup(hx + 14, hy - 2); arm(a[0], hx, hy); }
+    if (put >= 1) cup(100, 20);
+    owner(a[0], FLOOR - a[2], t < 4.2 ? 'right' : 'left', now, a[1], { reach: t < 2.7, mouth: 'smile' });
+    if (t < 2.7) {                               // 端着杯子走过来，放到桌上，再把手收回来
+      const cx = lerp(a[0] + 44, 100, put), cy = lerp(48 - a[2], 20, put); if (put < 1) cup(cx, cy);
+      arm(a[0] + 13, 32 - a[2], lerp(cx - 19, a[0] + 27, down), lerp(cy - 6, 74, down));
+    }
     say('杯子放桌上了，应该没事吧？', a[0], -20, 2.2, 4.2);
   }, sound: ({ note, noise }) => [[2.1, () => noise(.05, 1500, .15)], ...[[.2, 72], [.6, 76], [1, 79], [5.6, 60], [5.9, 63]].map(([t, m]) => [t, () => note(m)])] },
   // 二：快递到了
-  2: { len: 7.6, marks: [1.9, 4.2], pic: 6.6, play({ cat, owner, carton, cup, seg, on, say, walk, arm, jump, now, t, lerp }) {
-    const inn = walk(.1, 1.6, -280, -30), out = walk(4.3, 5.4, -30, -290), a = t < 4.2 ? inn : out, put = seg(1.7, 2.2), bx = lerp(a[0] + 46, 22, put), by = lerp(52, 92, put);
+  2: { len: 7.6, marks: [1.9, 4.2], pic: 6.6, play({ cat, owner, carton, cup, arm, g, seg, on, say, walk, jump, now, t, lerp }) {
+    const inn = walk(.1, 1.6, -280, -30), out = walk(4.3, 5.4, -30, -290), a = t < 4.2 ? inn : out, put = seg(1.7, 2.3), up = seg(2.4, 2.9), bow = put * (1 - up), bx = a[0] + lerp(40, 52, put), by = lerp(62 - a[2], 92, put);
+    const pack = (x, y) => { g.save(); g.translate(x, y); g.scale(.72, .72); carton(0, 0); g.restore(); };
     cup(232, -64);
-    const c = t < 5.5 ? SOFA : jump(5.5, 6.1, ...SOFA, 22, 48, 60); if (t < 5.5) cat(...c, 'down', now, 0, t < 1, { x: 3.5, wide: 1 });
-    owner(a[0], FLOOR - a[2], t < 4.2 ? 'right' : 'left', now, a[1], { reach: t < 2.4, mouth: 'smile' });
-    carton(t < 4.2 ? bx : 22, t < 4.2 ? by : 92); if (t < 2.4) arm(a[0], bx - 30, by - 4);
+    const c = t < 5.5 ? SOFA : jump(5.5, 6.1, ...SOFA, 22, 58, 60); if (t < 5.5) cat(...c, 'down', now, 0, t < 1, { x: 3.5, wide: 1 });
+    g.save(); g.translate(a[0], FLOOR + 20 - a[2]); g.rotate(bow * .42); g.scale(1, 1 - bow * .12); g.translate(-a[0], -FLOOR - 20 + a[2]);
+    owner(a[0], FLOOR - a[2], t < 4.2 ? 'right' : 'left', now, a[1], { reach: t < 2.9 ? 2 : 0, mouth: 'smile' });
+    g.restore();
+    // 弯腰放箱子：上身往前倾，两只手一直扶着箱子，放稳了才松开
+    const sh = k => { const c = Math.cos(bow * .42), s = Math.sin(bow * .42), y = -88 * (1 - bow * .12); return [a[0] + k * c - y * s, FLOOR + 20 - a[2] + k * s + y * c]; };
+    if (t < 2.9) arm(...sh(-12), lerp(bx - 8, a[0] - 27, up), lerp(by - 44, 74, up), { bend: up > .5 ? -1 : 1 });
+    pack(t < 4.2 ? bx : 22, t < 4.2 ? by : 92);
+    if (t < 2.9) arm(...sh(13), lerp(bx - 20, a[0] + 27, up), lerp(by - 4, 74, up));
     if (t >= 5.5) cat(...c, t < 6.1 ? 'right' : 'down', now, on(6.1, 6.25) ? .1 : 0, false, { x: t < 6.1 ? 0 : 4.6, y: t < 6.1 ? 0 : -2.5, wide: 1.5 });
-    say('快递先放这儿，加完班再拆。', a[0], -20, 2.3, 4.2);
+    say('快递先放这儿，加完班再拆。', a[0], -20, 2.9, 4.4);
   }, sound: ({ note, noise, meow }) => [[2.2, () => noise(.18, 200, .3)], [6.1, () => noise(.08, 300, .15)], [6.6, () => meow(.35, .14)], ...[[.2, 67], [.6, 72], [1, 76], [6.4, 79]].map(([t, m]) => [t, () => note(m)])] },
   // 三：居家办公
-  3: { len: 7.8, marks: [1.7, 3.7], pic: 4.6, play({ cat, owner, cup, box, line, oval, g, seg, say, walk, arm, now, t, lerp }) {
+  3: { len: 7.8, marks: [1.7, 3.7], pic: 4.6, play({ cat, owner, cup, arm, box, line, oval, g, seg, say, walk, now, t, lerp }) {
     const a = walk(.3, 1.6, -280, -48), r = 1 - seg(1.5, 1.8);
     cup(152 + (1 - r) * 0, 20); const away = t > 5.4;
     cat(104, 10, 'down', now, 0, t > 6.4, { reach: true, wide: 1.2, x: away ? 3.5 : t > 1.2 ? -4.6 : 4.6, y: away ? -3 : 0 });
     line('#393442', 9, () => { g.moveTo(109.5, 6); g.quadraticCurveTo(lerp(109.5, 122, r), lerp(16, -4, r), lerp(110, 131, r), lerp(25, 13, r)); }); oval(lerp(110, 131, r), lerp(27, 13, r), 7, 5, '#393442');
     owner(a[0], FLOOR - a[2], 'right', now, a[1], { reach: true, brow: t > 1.7 ? 2 : 0, x: 1.4, y: -1, mouth: t > 3.6 ? 'smile' : '' });
-    box(a[0] + 14, 48, 46, 32, 3, '#c9ced2'); box(a[0] + 16, 50, 42, 28, 2, '#aeb5ba'); arm(a[0], a[0] + 24, 74);
+    g.save(); g.translate(a[0] + 29, 60 - a[2]); g.rotate(-.12); box(-21, -15, 42, 30, 3, '#aeb5ba'); box(-21, -15, 42, 27, 3, '#d3d8db'); oval(0, -2, 3.5, 3, '#9aa1a7'); g.restore();   // 电脑夹在胳膊下面
+    arm(a[0] + 13, 32 - a[2], a[0] + 29, 74 - a[2]);
     say('这周我居家办公。', a[0], -20, 1.8, 3.6); say('我就跟着你，看你怎么推。', a[0], -20, 3.8, 5.8);
   }, sound: ({ note, noise }) => [[1.5, () => note(50, .6, .2)], [1.62, () => note(51, .9, .2)], ...[[.2, 69], [3.8, 64], [4.2, 65], [6.4, 72]].map(([t, m]) => [t, () => note(m)])] },
   // 四：买了扫地机器人

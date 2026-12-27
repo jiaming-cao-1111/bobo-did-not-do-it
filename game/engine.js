@@ -27,7 +27,7 @@ function parse(map) {
     const d = { r: 'right', l: 'left', u: 'up', d: 'down' }[c];
     if (d) s.bots.push({ p, d });
     const o = { 1: 'right', 2: 'left', 3: 'up', 4: 'down' }[c > 4 ? c - 4 : c];
-    if (o) s.own.push({ p, d: o, go: false, pal: c > 4, at: -1 });
+    if (o) s.own.push({ p, d: o, to: -1, pal: c > 4, at: -1 });
   }));
   const lv = { w, h, base, wall, cuke, tun, piano, goal, total: s.cups.length };
   for (const o of s.own) if (spot(lv, o, s.cat)) o.at = s.cat;
@@ -41,7 +41,7 @@ function height(lv, s, p) {
 }
 const clone = s => ({ cat: s.cat, ride: s.ride, cups: [...s.cups], boxes: [...s.boxes],
   wet: [...s.wet], card: [...s.card], caught: s.caught, bots: s.bots.map(b => ({ ...b })), own: s.own.map(b => ({ ...b })) });
-const owner = (s, p) => s.own.some(o => o.p === p);
+const owner = (s, p) => s.own.some(o => o.p === p || o.to === p);
 // 主人的视线：朝前一条直线，被墙边家具挡住；高柜看得见，但看不到柜子后面
 function sight(lv, s) {
   const r = [];
@@ -50,8 +50,8 @@ function sight(lv, s) {
 }
 // 主人发现啵啵：上下左右一条直线，中间没有墙和高柜挡着
 const spot = (lv, o, cat) => Object.keys(DIRS).some(d => { for (let p = step(lv, o.p, d); !lv.wall[p]; p = step(lv, p, d)) { if (p === cat) return true; if (lv.base[p] === 2) return false; } return false; });
-// 朋友伸手够得到的格子：上下左右，高柜除外
-const reach = (lv, s) => s.own.filter(o => o.pal).flatMap(o => Object.keys(DIRS).map(d => step(lv, o.p, d))).filter(p => !lv.wall[p] && lv.base[p] < 2);
+// 朋友下一步伸手够得到的格子：她要走到的那一格的上下左右，高柜除外。走进去就会被抱走
+const reach = (lv, s) => s.own.filter(o => o.pal).flatMap(o => Object.keys(DIRS).map(d => step(lv, o.to < 0 ? o.p : o.to, d))).filter(p => !lv.wall[p] && lv.base[p] < 2);
 const ticks = s => s.own.length > 0 || s.bots.length > 0;   // 有东西会自己动，等一下才有意义
 const drop = (a, v) => { const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); };
 
@@ -85,31 +85,32 @@ function move(lv, s0, dir) {
     if (s.ride === i) { s.cat = q; ev.push({ t: 'ride' }); }
     if (s.wet.includes(q)) { drop(s.wet, q); ev.push({ t: 'clean', p: q }); }
   });
-  // 猫走两步，人才走一格(go 表示下一步会动)。朋友总能闻到猫在哪；
-  // 主人看得见才追，看不见就走到最后看见猫的地方(at)，到了还没找到就停下来，at 变回 -1
+  // 猫走一步，人走半格：先迈出去(to 是正要走进的格子)，下一步走到。to 那一格算被人占着。
+  // 朋友总能闻到猫在哪，走完只要挨着猫就抱走；主人看得见才追，看不见就走到最后看见猫的地方(at)，到了没找到就停下，at 变回 -1
   for (const o of s.own) {
     if (o.pal || spot(lv, o, s.cat)) o.at = s.cat;
-    o.go = !o.go;
-    if (o.go) continue;
-    if (o.pal && !s.caught && height(lv, s, s.cat) < 2 && Object.keys(DIRS).some(d => step(lv, o.p, d) === s.cat)) {
-      o.d = Object.keys(DIRS).find(d => step(lv, o.p, d) === s.cat); s.caught = true; ev.push({ t: 'caught', p: o.p }); continue;
-    }
-    const free = q => !lv.wall[q] && !lv.base[q] && q !== lv.goal && !fixed(lv, q) && !s.boxes.includes(q)
-      && !s.wet.includes(q) && !s.bots.some(b => b.p === q) && s.cat !== q;
-    if (o.at === o.p) o.at = -1;
-    if (o.at < 0) continue;
-    const dx = o.at % lv.w - o.p % lv.w, dy = Math.floor(o.at / lv.w) - Math.floor(o.p / lv.w);
-    const hor = dx > 0 ? 'right' : dx < 0 ? 'left' : '', ver = dy > 0 ? 'down' : dy < 0 ? 'up' : '';
-    const [a, b] = Math.abs(dx) >= Math.abs(dy) ? [hor, ver] : [ver, hor];   // 先走离得远的方向
-    o.d = a;
-    if (step(lv, o.p, a) === s.cat) continue;                               // 已经到猫跟前，站着盯
-    if (free(step(lv, o.p, a))) o.p = step(lv, o.p, a);
-    else if (b && free(step(lv, o.p, b))) { o.d = b; o.p = step(lv, o.p, b); }
-    else if (o.at !== s.cat) o.at = -1;                                     // 过不去，放弃
-    if (o.at === o.p) o.at = -1;
-    if (!o.pal && spot(lv, o, s.cat)) o.at = s.cat;
+    if (o.to >= 0) { o.p = o.to; o.to = -1; if (o.at === o.p) o.at = -1; if (!o.pal && spot(lv, o, s.cat)) o.at = s.cat; }
+    else stride(lv, s, o);
+    const d = o.pal && !s.caught && height(lv, s, s.cat) < 2 && Object.keys(DIRS).find(d => step(lv, o.p, d) === s.cat);
+    if (d) { o.d = d; o.to = -1; s.caught = true; ev.push({ t: 'caught', p: o.p }); }
   }
   return { s, ev };
+}
+
+// 人迈出下一步：先走离得远的方向，走不通换另一个方向
+function stride(lv, s, o) {
+  const free = q => !lv.wall[q] && !lv.base[q] && q !== lv.goal && !fixed(lv, q) && !s.boxes.includes(q)
+    && !s.wet.includes(q) && !s.bots.some(b => b.p === q) && s.cat !== q && !s.own.some(x => x !== o && (x.p === q || x.to === q));
+  if (o.at === o.p) o.at = -1;
+  if (o.at < 0) return;
+  const dx = o.at % lv.w - o.p % lv.w, dy = Math.floor(o.at / lv.w) - Math.floor(o.p / lv.w);
+  const hor = dx > 0 ? 'right' : dx < 0 ? 'left' : '', ver = dy > 0 ? 'down' : dy < 0 ? 'up' : '';
+  const [a, b] = Math.abs(dx) >= Math.abs(dy) ? [hor, ver] : [ver, hor];
+  o.d = a;
+  if (step(lv, o.p, a) === s.cat) return;                                 // 已经到猫跟前，站着盯
+  if (free(step(lv, o.p, a))) o.to = step(lv, o.p, a);
+  else if (b && free(step(lv, o.p, b))) { o.d = b; o.to = step(lv, o.p, b); }
+  else if (o.at !== s.cat) o.at = -1;                                     // 过不去，放弃
 }
 
 const fixed = (lv, p) => lv.cuke.includes(p) || lv.tun.includes(p);   // 占着地板、不能压上去的东西
@@ -177,7 +178,7 @@ function catMove(lv, s, dir, ev) {
 const won = (lv, s) => !s.cups.length && s.cat === lv.goal;
 const num = (a, b) => a - b;
 const key = s => s.cat + '|' + [...s.cups].sort(num) + '|' + [...s.boxes].sort(num) + '|'
-  + [...s.wet].sort(num) + '|' + s.bots.map(b => b.p + b.d) + '|' + s.own.map(o => o.p + o.d + o.go + (o.pal ? '' : o.at));
+  + [...s.wet].sort(num) + '|' + s.bots.map(b => b.p + b.d) + '|' + s.own.map(o => o.p + o.d + '>' + o.to + (o.pal ? '' : o.at));
 
 // 广度优先搜索：返回最短解 {path, seen}；无解 path 为 null；超过上限 capped 为 true
 function solve(lv, s0, cap = 200000) {
