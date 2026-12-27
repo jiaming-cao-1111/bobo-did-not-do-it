@@ -45,7 +45,7 @@ function meow() {
 const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch {} };
 
 // ---------- 台词 ----------
-const NO = { wet: '湿的？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在软垫上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', yarn: '毛线球卡住了，滚不动。', wall: '', owner: '这位是 cjm，不是猫爬架。', seen: 'cjm 正盯着呢！得躲到看不见的地方，或者把人甩开。' };
+const NO = { wet: '湿的？啵啵拒绝。', high: '太高了，得先找个东西垫一脚。', cup: '要站到和杯子一样高，才推得动它。', stuck: '推不动，后面有东西挡着。', soft: '摔在沙发上不响，没意思。', trap: '后面没地方躲，啵啵不敢碰黄瓜。', yarn: '毛线球卡住了，滚不动。', wall: '', owner: '这位是 cjm，不是猫爬架。', seen: 'cjm 正盯着呢！得躲到看不见的地方，或者把人甩开。' };
 const SMASH = ['它自己掉的。', '是地心引力，不是我。', '本来就放歪了。', '只是帮你检查质量。', '我还没用力呢。'];
 const ENDS = ['cjm 回来时，啵啵睡得很香。', '现场只剩一只无辜的啵啵。', '证据不足，无法起诉啵啵。', '啵啵表示：一直在睡觉。'];
 // cjm 的台词：chase 平时，near 走到啵啵跟前，lost 看不见啵啵，smash 杯子碎了
@@ -105,7 +105,7 @@ function go(d) {
   view = { lv, prev: s, s: r.s, ev: r.ev, mid: leap ? leap.p : d === 'wait' ? s.cat : Engine.step(lv, s.cat, d), dir };
   s = r.s; t0 = performance.now();
   const has = t => r.ev.some(e => e.t === t);
-  if (has('smash')) { crash(); say(SMASH[(hist.length + n) % SMASH.length] + (s.cups.length ? '' : ' 杯子全碎了，快回窝装睡！')); }
+  if (has('smash')) { crash(); say(SMASH[(hist.length + n) % SMASH.length] + (s.cups.length ? '' : ' 杯子全碎了，快回沙发装睡！')); }
   else if (has('startle')) { tone(500, 1500, .22, 'sawtooth', .1); say('黄瓜！！！啵啵弹飞了。'); }
   else if (has('tunnel')) { tone(220, 700, .14, 'sine', .14); tone(700, 260, .14, 'sine', .14, .14); }
   else if (has('kick')) { tone(300, 150, .28, 'triangle', .14); }
@@ -113,7 +113,7 @@ function go(d) {
   else if (has('push') || has('soak') || has('slide')) tone(140, 100, .12, 'sawtooth', .07);
   else if (d !== 'wait' && !has('note')) tone(330, 240, .05, 'triangle', .09);
   if (has('note') && d !== 'wait') { pianoPlay(); view.notes = key; }
-  if (r.ev.some(e => e.box)) say('杯子把纸箱砸扁了！水被吸干，变成一块纸板路。' + (s.cups.length ? '' : '快回窝装睡！'));
+  if (r.ev.some(e => e.box)) say('杯子把纸箱砸扁了！水被吸干，变成一块纸板路。' + (s.cups.length ? '' : '快回沙发装睡！'));
   if (has('soak')) say('纸箱喝饱了，变成一块纸板路。');
   if (has('clean')) { say('机器人把水吸干了。'); tone(200, 420, .3, 'sawtooth', .04, .1); }
   if (has('jam')) { say('机器人被毛线缠住，彻底罢工了。'); tone(180, 60, .5, 'sawtooth', .07, .25); }

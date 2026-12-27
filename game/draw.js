@@ -10,38 +10,57 @@ const poly = (f, ...p) => { g.fillStyle = f; g.beginPath(); p.forEach(([x, y]) =
 const line = (c, w, f) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); f(); g.stroke(); };
 const shade = (x, y, a = 28) => oval(x + 4, y + 3, a, a * .42, '#5a2b1a33');
 
-function room(W, H) {
-  g.fillStyle = '#1f8f8c'; g.fillRect(0, 0, W, TOP);
-  g.fillStyle = '#2a9f9a'; for (let x = 0; x < W; x += 48) g.fillRect(x, 0, 24, TOP);
-  // 窗户
-  const wx = W * .5 - 75;
-  box(wx - 8, 10, 166, 92, 8, '#fff3dc'); 
-  const s = g.createLinearGradient(0, 16, 0, 96); s.addColorStop(0, '#6cc7ee'); s.addColorStop(1, '#d6f1ee');
-  g.fillStyle = s; g.fillRect(wx, 18, 150, 76);
-  oval(wx + 116, 40, 13, 13, '#fff0a3'); oval(wx + 34, 66, 24, 9, '#fff'); oval(wx + 52, 59, 18, 10, '#fff');
-  g.fillStyle = '#fff3dc'; g.fillRect(wx + 71, 18, 8, 76);
-  box(wx - 16, 98, 182, 9, 4, '#e8cfa4');
-  // 鱼的挂画
-  box(34, 22, 92, 62, 5, '#f7c23c'); box(42, 30, 76, 46, 2, '#fff8e8');
-  oval(76, 53, 20, 10, '#e5432f'); poly('#e5432f', [92, 53], [107, 43], [107, 63]); oval(66, 51, 2.5, 2.5, '#fff');
-  // 黑框全身镜
-  if (W >= 560) { const mx = 143; box(mx, 12, 42, 108, 3, '#1d1a24'); g.fillStyle = '#cfe6e4'; g.fillRect(mx + 4, 16, 34, 100); poly('#e9f6f4', [mx + 4, 62], [mx + 38, 22], [mx + 38, 44], [mx + 4, 84]); }
-  // 挂钟
-  oval(W - 72, 54, 33, 33, '#e5432f'); oval(W - 72, 54, 26, 26, '#fff8e8');
-  line('#2a2230', 4, () => { g.moveTo(W - 72, 38); g.lineTo(W - 72, 54); g.lineTo(W - 59, 59); });
-  g.fillStyle = '#fff3dc'; g.fillRect(0, TOP - 14, W, 14);
-  g.fillStyle = '#d9b98a'; g.fillRect(0, TOP - 3, W, 3);
+function room(W, H) {                          // 后墙：卷帘大窗、空调、书桌、落地灯、斜靠的镜子
+  g.fillStyle = '#c3bab0'; g.fillRect(0, 0, W, TOP);
+  const a = 74, b = W - 96, m = a + (b - a) * .42;
+  box(a - 5, 3, b - a + 10, 87, 2, '#ebe6df');
+  for (const [x, w] of [[a, m - a - 2], [m + 2, b - m - 2]]) {
+    const s = g.createLinearGradient(x, 0, x + w, 0); s.addColorStop(0, '#d3d6d6'); s.addColorStop(1, x > a ? '#f8fbfb' : '#dee1e0');
+    g.fillStyle = '#50565c'; g.fillRect(x, 8, w, 78); g.fillStyle = s; g.fillRect(x, 8, w, 70); g.fillStyle = '#bfc3c3'; g.fillRect(x, 75, w, 3);
+  }
+  box(a - 12, 86, b - a + 24, 8, 2, '#f7f4ee'); g.fillStyle = '#a79d92'; g.fillRect(a - 8, 94, b - a + 16, 2);
+  // 窗台上的小音箱和摄像头
+  box(b - 52, 66, 13, 20, 2, '#26222d'); oval(m - 30, 76, 7, 7, '#fff'); oval(m - 28, 76, 3.5, 3.5, '#2a2230'); box(m - 35, 82, 10, 4, 1, '#e3e3e0');
+  // 窗下空调
+  const ax = W / 2 - 52; box(ax, 97, 112, 26, 3, '#f4f0e6'); box(ax + 5, 100, 72, 7, 1, '#5b5a58'); g.fillStyle = '#d3cdbf'; for (const y of [110, 114, 118]) g.fillRect(ax + 4, y, 104, 1.5);
+  // 书桌：显示器、笔记本、折臂台灯
+  box(26, 48, 40, 32, 2, '#26222d'); box(29, 51, 34, 26, 1, '#33506e'); g.fillStyle = '#26222d'; g.fillRect(43, 80, 6, 14);
+  box(56, 70, 38, 24, 2, '#c9ced2'); box(58, 72, 34, 20, 1, '#2f7fc4'); poly('#174f86', [58, 92], [58, 84], [70, 78], [80, 86], [92, 80], [92, 92]); box(52, 93, 46, 3, 1, '#dfe3e6');
+  box(4, 95, 100, 6, 1, '#2a2730'); g.fillStyle = '#2a2730'; g.fillRect(10, 100, 5, 26); g.fillRect(93, 100, 5, 26);
+  line('#26222d', 3, () => { g.moveTo(14, 94); g.lineTo(8, 58); g.lineTo(34, 30); }); poly('#26222d', [28, 27], [40, 24], [48, 40], [28, 44]); oval(38, 42, 9, 3, '#fff3c4');
+  // 落地灯的光晕和灯
+  const lx = W - 112, s = g.createRadialGradient(lx, 22, 4, lx, 22, 80); s.addColorStop(0, '#ffffffcc'); s.addColorStop(1, '#ffffff00'); g.fillStyle = s; g.fillRect(lx - 80, 0, 160, 100);
+  g.fillStyle = '#33303a'; g.fillRect(lx - 1.5, 32, 3, 92); oval(lx, 123, 14, 4, '#33303a'); poly('#33303a', [lx - 6, 32], [lx + 6, 32], [lx + 3, 42], [lx - 3, 42]);
+  g.fillStyle = '#fffdf2'; g.beginPath(); g.ellipse(lx, 23, 20, 11, 0, 0, Math.PI); g.fill(); oval(lx, 23, 20, 3.5, '#fff');
+  // 斜靠在墙角的黑框镜
+  poly('#1d1a24', [W - 54, 8], [W - 14, 3], [W - 32, 126], [W - 78, 122]); poly('#b9c6c8', [W - 51, 12], [W - 20, 8], [W - 37, 121], [W - 73, 118]); poly('#e4ecec', [W - 56, 32], [W - 23, 16], [W - 27, 42], [W - 62, 62]);
+  g.fillStyle = '#f7f4ee'; g.fillRect(0, TOP - 7, W, 7);
+  g.fillStyle = '#8a6a50'; g.fillRect(0, TOP - 1, W, 1);
+}
+function floor(lv) {                           // 木地板，中间铺一块米色地毯
+  const c = lv.w - 2, r = lv.h - 2;
+  for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) {
+    const X = x * U, Y = y * U + TOP, o = (x + y) % 2; g.fillStyle = o ? '#c9a98d' : '#bb9878'; g.fillRect(X, Y, U, U);
+    g.fillStyle = o ? '#b99879' : '#ab8868'; g.fillRect(X, Y + 31, U, 1.5); g.fillRect(X, Y + 63, U, 1.5); g.fillRect(X + (y * 37 + x * 53) % 80, Y, 1.5, 31); g.fillRect(X + (y * 61 + x * 29 + 40) % 80, Y + 32, 1.5, 31); g.fillRect(X + (y * 23 + x * 71 + 15) % 80, Y + 64, 1.5, 32);
+  }
+  const x0 = U, y0 = U + TOP, w = (c - 2) * U, h = (r - 2) * U;
+  box(x0 + 4, y0 + 5, w, h, 3, '#5a2b1a33');
+  for (let y = 1; y < r - 1; y++) for (let x = 1; x < c - 1; x++) {
+    const X = x * U, Y = y * U + TOP, o = (x + y) % 2; g.fillStyle = o ? '#f1e8da' : '#e5d8c5'; g.fillRect(X, Y, U, U);
+    g.fillStyle = o ? '#e3d5c1' : '#d6c6b0'; for (let i = 0; i < 9; i++) g.fillRect(X + (i * 41 + x * 17 + y * 29) % 74 + 4, Y + i * 10 + 6, 10 + i * 7 % 9, 2);
+  }
+  g.strokeStyle = '#c9b59c'; g.lineWidth = 2; g.strokeRect(x0 + 8, y0 + 8, w - 16, h - 16);
 }
 function block(x, y, h, k, open, seed) {      // 桌子/高柜，k 为配色
-  const c = k === 1 ? ['#ff8d6b', '#e2593f', '#b83f2c', '#ffae90'] : ['#6d8be0', '#3a57b0', '#293f86', '#93abee'];
+  const c = k === 1 ? ['#80472f', '#5c301f', '#3c1e13', '#a86b4e'] : ['#9aa1ad', '#6b727e', '#454b56', '#bcc2cb'];
   const t = y - h;
   if (open.down) {
     g.fillStyle = '#5a2b1a26'; g.fillRect(x, y + U, U, 9);
     g.fillStyle = c[1]; g.fillRect(x, t + U, U, h);
-    if (k === 1) { g.fillStyle = c[2]; g.fillRect(x + 10, t + U + 9, U - 20, h - 9); box(x + 41, t + U + 13, 14, 5, 2, '#ffd98a'); }
+    if (k === 1) { g.fillStyle = c[2]; g.fillRect(x + 10, t + U + 9, U - 20, h - 9); box(x + 36, t + U + 9, 24, 5, 2, '#2b1810'); }
     else {
       g.fillStyle = c[2]; g.fillRect(x + 7, t + U + 9, U - 14, h - 16);
-      const b = ['#ffca3a', '#ff8d6b', '#fff3dc', '#5fc6b5', '#e5432f'];
+      const b = ['#e3b04b', '#c96a4a', '#f3ead8', '#5f9ea0', '#a8433a'];
       for (let i = 0; i < 7; i++) { const bh = 24 + (seed * 7 + i * 5) % 14; g.fillStyle = b[(i + seed) % 5]; g.fillRect(x + 11 + i * 10.5, t + U + h - 7 - bh, 8.5, bh); }
     }
   }
@@ -71,28 +90,34 @@ function mic(x, y) {                           // 麦克风支架
   box(x + 10, y - 92, 20, 34, 10, '#4b4456'); box(x + 10, y - 92, 20, 18, 9, '#8f8a99'); line('#c9c5d1', 1.5, () => { for (const k of [-87, -82]) { g.moveTo(x + 13, y + k); g.lineTo(x + 27, y + k); } });
   oval(x - 6, y - 76, 12, 14, '#2a2230'); oval(x - 6, y - 76, 9, 11, '#5b5468');
 }
-function plant(x, y, k) {                      // 盆栽/仙人掌/落地灯/吉他，都是走不过去的
-  if (k === 3) return guitar(x, y);
-  if (k === 4) return mic(x, y);
-  shade(x, y + 16, 34);
-  if (k === 2) {
-    oval(x, y + 14, 26, 10, '#2a2230'); g.fillStyle = '#2a2230'; g.fillRect(x - 3, y - 50, 6, 64);
-    poly('#ffca3a', [x - 20, y - 78], [x + 20, y - 78], [x + 33, y - 36], [x - 33, y - 36]); poly('#ffe08a', [x - 20, y - 78], [x - 4, y - 78], [x - 14, y - 36], [x - 33, y - 36]);
-    return;
-  }
-  if (k) {
-    box(x - 15, y - 66, 30, 66, 15, '#2f8f5b'); box(x - 34, y - 48, 13, 28, 7, '#2f8f5b'); box(x - 34, y - 28, 24, 12, 6, '#2f8f5b');
-    box(x + 21, y - 58, 13, 32, 7, '#2f8f5b'); box(x + 10, y - 36, 24, 12, 6, '#2f8f5b');
-    box(x - 9, y - 58, 5, 50, 3, '#63bd80'); oval(x, y - 67, 9, 7, '#ff6f91');
-  } else for (const [a, l, c] of [[-1.15, 50, '#237a4c'], [1.15, 50, '#237a4c'], [-.6, 62, '#2f9a5e'], [.6, 62, '#2f9a5e'], [0, 70, '#4db877']]) {
-    g.save(); g.translate(x, y - 12); g.rotate(a); oval(0, -l / 2 - 2, 14, l / 2, c); g.restore();
-  }
-  poly('#fff3dc', [x - 30, y - 14], [x + 30, y - 14], [x + 22, y + 24], [x - 22, y + 24]);
-  poly('#e2c79c', [x + 8, y - 14], [x + 30, y - 14], [x + 22, y + 24], [x + 6, y + 24]); box(x - 33, y - 19, 66, 10, 4, '#fffaf0');
+function electric(x, y) {                     // 红色电吉他和音箱
+  shade(x, y + 18, 38); box(x - 38, y - 36, 38, 52, 3, '#26222d'); box(x - 34, y - 26, 30, 36, 2, '#3f3a48'); oval(x - 19, y - 8, 11, 12, '#2a2730'); for (const k of [-31, -24, -17, -10]) oval(x + k, y - 31, 1.8, 1.8, '#d9d3c5');
+  line('#1d1a24', 4, () => { g.moveTo(x + 14, y + 2); g.lineTo(x - 2, y + 24); g.moveTo(x + 14, y + 2); g.lineTo(x + 34, y + 24); });
+  g.save(); g.translate(x + 14, y - 6); g.rotate(.2);
+  g.fillStyle = '#a81f22'; g.beginPath(); g.moveTo(-17, -20); g.quadraticCurveTo(-8, -10, 0, -10); g.quadraticCurveTo(9, -12, 15, -24); g.quadraticCurveTo(22, -8, 14, 2); g.quadraticCurveTo(24, 24, 3, 25); g.quadraticCurveTo(-24, 25, -15, 2); g.quadraticCurveTo(-23, -8, -17, -20); g.fill();
+  g.fillStyle = '#e23237'; g.beginPath(); g.moveTo(-18, -20); g.quadraticCurveTo(-8, -11, -1, -11); g.quadraticCurveTo(7, -12, 13, -23); g.quadraticCurveTo(19, -8, 11, 2); g.quadraticCurveTo(20, 21, 1, 22); g.quadraticCurveTo(-23, 23, -15, 2); g.quadraticCurveTo(-23, -8, -18, -20); g.fill();
+  box(-8, -6, 14, 22, 4, '#f3efe6'); for (const k of [-3, 4, 11]) box(-6, k, 10, 3, 1, '#2a2230');
+  box(-4, -68, 7, 62, 1, '#e3b566'); poly('#e3b566', [-5, -66], [4, -66], [8, -86], [-3, -88]); for (const k of [-82, -76, -70]) oval(-6, k, 2.4, 2, '#d9d9d9'); g.restore();
 }
-function bed(x, y) {
-  shade(x, y + 8, 44); oval(x, y + 6, 44, 33, '#a92b62'); oval(x, y, 44, 32, '#e0508a'); oval(x, y + 2, 31, 21, '#ffc2d6');
-  oval(x, y + 7, 10, 7.5, '#e0508a'); for (const [a, b] of [[-13, -1], [-5, -7], [5, -7], [13, -1]]) oval(x + a, y + b, 4, 5, '#e0508a');
+function torch(x, y) {                         // 白灯罩的黑色落地灯
+  shade(x, y + 16, 28); oval(x, y + 14, 22, 8, '#2a2730'); g.fillStyle = '#33303a'; g.fillRect(x - 2.5, y - 66, 5, 80); poly('#33303a', [x - 8, y - 72], [x + 8, y - 72], [x + 4, y - 58], [x - 4, y - 58]);
+  oval(x, y - 84, 40, 16, '#fffbe066'); g.fillStyle = '#fffbe8'; g.beginPath(); g.ellipse(x, y - 86, 28, 16, 0, 0, Math.PI); g.fill(); oval(x, y - 86, 28, 5, '#fff');
+}
+function chair(x, y) {                         // 黑色办公椅
+  shade(x, y + 20, 32); line('#33303a', 5, () => { for (const k of [-24, -10, 10, 24]) { g.moveTo(x, y + 6); g.lineTo(x + k, y + (Math.abs(k) > 12 ? 14 : 22)); } g.moveTo(x, y + 6); g.lineTo(x, y - 12); });
+  for (const [a, b] of [[-24, 16], [-10, 24], [10, 24], [24, 16]]) oval(x + a, y + b, 4, 4, '#17141c');
+  box(x - 24, y - 78, 48, 56, 12, '#26222d'); box(x - 19, y - 73, 38, 46, 9, '#3d4452'); line('#535c6d', 2, () => { for (const k of [-64, -54, -44, -34]) { g.moveTo(x - 14, y + k); g.lineTo(x + 14, y + k); } });
+  box(x - 28, y - 24, 56, 16, 8, '#2f2b38'); box(x - 25, y - 23, 50, 6, 4, '#4a4456'); box(x - 36, y - 44, 11, 7, 3, '#17141c'); box(x + 25, y - 44, 11, 7, 3, '#17141c'); g.fillStyle = '#17141c'; g.fillRect(x - 32, y - 40, 4, 22); g.fillRect(x + 28, y - 40, 4, 22);
+}
+const obstacle = (x, y, k) => [torch, chair, electric, guitar, mic][k](x, y);   // 都是走不过去的
+function bed(x, y) {                          // 啵啵的窝：灰沙发，米色靠枕，焦糖色毯子
+  shade(x, y + 26, 46);
+  box(x - 45, y - 42, 90, 62, 12, '#5d6068'); box(x - 41, y - 40, 82, 10, 6, '#747880');
+  box(x - 45, y - 18, 17, 56, 7, '#6b6f78'); box(x + 28, y - 18, 17, 56, 7, '#6b6f78'); box(x - 43, y - 17, 13, 7, 4, '#858a93'); box(x + 30, y - 17, 13, 7, 4, '#858a93');
+  box(x - 29, y - 8, 58, 34, 6, '#868b95'); box(x - 29, y + 22, 58, 14, 4, '#5d6068');
+  poly('#b8733a', [x + 6, y - 40], [x + 40, y - 40], [x + 38, y + 4], [x + 25, y + 16], [x + 12, y + 2]); poly('#efe3cf', [x + 6, y - 40], [x + 13, y - 40], [x + 19, y + 4], [x + 12, y + 2]);
+  g.save(); g.translate(x - 13, y - 22); g.rotate(-.12); box(-16, -14, 32, 28, 6, '#e6d5b0'); box(-13, -11, 26, 22, 4, '#f0e2c2'); g.restore();
+  oval(x, y + 13, 7, 5.5, '#e0508a'); for (const [a, b] of [[-9, 6], [-3.5, 2], [3.5, 2], [9, 6]]) oval(x + a, y + b, 2.8, 3.6, '#e0508a');
 }
 function puddle(x, y, k) {
   if (k <= 0) return; g.save(); g.translate(x, y); g.scale(k, k);
@@ -150,9 +175,9 @@ function tunnel(x, y) {
 function guitar(x, y) {                        // 立在架子上的木吉他
   shade(x, y + 18, 32);
   line('#2a2230', 5, () => { g.moveTo(x, y + 2); g.lineTo(x - 24, y + 26); g.moveTo(x, y + 2); g.lineTo(x + 24, y + 26); });
-  oval(x + 3, y + 2, 28, 24, '#7c3f1d'); oval(x, y, 28, 24, '#c4702f'); oval(x + 2, y - 26, 21, 17, '#7c3f1d'); oval(x, y - 27, 21, 17, '#c4702f'); box(x - 17, y - 24, 34, 18, 4, '#c4702f');
-  oval(x - 9, y - 31, 7, 5, '#de9450'); oval(x, y - 14, 9, 8, '#3a1d10'); box(x - 10, y + 6, 20, 5, 2, '#3a1d10');
-  box(x - 4, y - 82, 8, 64, 2, '#5b2c17'); box(x - 7, y - 98, 14, 20, 3, '#7c3f1d');
+  oval(x + 3, y + 2, 28, 24, '#8f5a2b'); oval(x, y, 28, 24, '#dca65c'); oval(x + 2, y - 26, 21, 17, '#8f5a2b'); oval(x, y - 27, 21, 17, '#dca65c'); box(x - 17, y - 24, 34, 18, 4, '#dca65c');
+  oval(x - 9, y - 31, 7, 5, '#efc684'); oval(x + 11, y - 6, 9, 11, '#26222d', -.4); oval(x, y - 14, 9, 8, '#3a1d10'); box(x - 10, y + 6, 20, 5, 2, '#3a1d10');
+  box(x - 4, y - 82, 8, 64, 2, '#5b2c17'); box(x - 7, y - 98, 14, 20, 3, '#8f5a2b');
   for (const k of [-94, -88, -82]) { oval(x - 10, y + k, 3, 2.5, '#f3ead8'); oval(x + 10, y + k, 3, 2.5, '#f3ead8'); }
   line('#f3e3c0', 1, () => { for (const k of [-2, 0, 2]) { g.moveTo(x + k, y - 80); g.lineTo(x + k, y + 7); } });
 }
@@ -248,7 +273,7 @@ globalThis.Draw = {
   portrait(cv, withCat) {
     const r = 2, w = withCat ? 190 : 84, h = withCat ? 120 : 92; cv.width = w * r; cv.height = h * r; g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0);
     if (withCat) { g.scale(.78, .78); owner(76, 126, 'right', 1000); cat(172, 128, 'down', 1000, .06, true); }
-    else { box(0, 0, w, h, 12, '#1f8f8c'); g.scale(1.5, 1.5); owner(28, 122, 'down', 1000); }
+    else { box(0, 0, w, h, 12, '#a9b5b8'); g.scale(1.5, 1.5); owner(28, 122, 'down', 1000); }
   },
   size: lv => [(lv.w - 2) * U, (lv.h - 2) * U + TOP + 12], U, TOP,
   pos: (lv, p) => [(p % lv.w - .5) * U, (Math.floor(p / lv.w) - .5) * U + TOP],
@@ -262,8 +287,8 @@ globalThis.Draw = {
     g.save(); g.clearRect(0, 0, W, H);
     if (sm && done && v.t < 480 && !v.still) g.translate(Math.sin(v.t) * 4, Math.cos(v.t * 1.3) * 3);
     room(W, H);
-    for (let y = 1; y < lv.h - 1; y++) for (let x = 1; x < lv.w - 1; x++) { g.fillStyle = (x + y) % 2 ? '#fff0d2' : '#f8d9ac'; g.fillRect((x - 1) * U, (y - 1) * U + TOP, U, U); }
-    g.fillStyle = '#c99a66'; g.fillRect(0, H - 12, W, 12);
+    floor(lv);
+    g.fillStyle = '#7b5c45'; g.fillRect(0, H - 12, W, 12);
     g.fillStyle = '#5a2b1a22'; g.fillRect(0, TOP, W, 9);
     bed(...P(lv.goal));
     s.card.forEach(p => { if (!(so && so.p === p && a < 1) && !(sm && sm.box && sm.p === p && !done)) card(...P(p)); });
@@ -271,14 +296,14 @@ globalThis.Draw = {
     const wets = [...s.wet]; for (const e of ev) if ((e.t === 'clean' && b < 1 && prev.wet.includes(e.p)) || (e.t === 'soak' && a < 1)) wets.push(e.p);
     wets.filter(p => !lv.base[p]).forEach(wet);
     // 主人的视线范围
-    const see = Engine.sight(lv, s), mark = p => { const [x, y] = P(p); box(x - 42, y - 42 - lv.base[p] * L, 84, 84, 10, '#e5432f30'); };
+    const see = Engine.sight(lv, s), mark = p => { const [x, y] = P(p); box(x - 42, y - 42 - lv.base[p] * L, 84, 84, 10, '#ff3b2350'); };
     if (b >= 1) see.filter(p => !lv.base[p]).forEach(mark);
     // 立体物按前后顺序画
     const it = [], add = (y, z, f) => it.push([y + z / 1000, f]);
     for (let p = 0; p < lv.w * lv.h; p++) {
       const x = p % lv.w, y = Math.floor(p / lv.w); if (!x || !y || x === lv.w - 1 || y === lv.h - 1) continue;
       const [cx, cy] = P(p), h = lv.base[p];
-      if (lv.wall[p]) add(cy, 0, () => plant(cx, cy, (x * 3 + y * 2) % 5));
+      if (lv.wall[p]) add(cy, 0, () => obstacle(cx, cy, (x * 3 + y * 2) % 5));
       if (h) {
         const open = {}; for (const d in Engine.DIRS) open[d] = lv.base[Engine.step(lv, p, d)] !== h || lv.piano.includes(Engine.step(lv, p, d)) !== lv.piano.includes(p);
         add(cy, 0, () => { if (lv.piano.includes(p)) piano(cx - U / 2, cy - U / 2, open, s.cat === p ? v.notes || 0 : -1); else block(cx - U / 2, cy - U / 2, h * L, h, open, p); if (wets.includes(p)) wet(p); if (b >= 1 && see.includes(p)) mark(p); });
