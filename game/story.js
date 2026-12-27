@@ -40,9 +40,11 @@ function draw(ctx, W, H, T, calm) {
     const tt = calm ? 1000 : ms, pal = seg(39.4, 40.8), down = seg(33.6, 34.2), pat = seg(35.4, 36.1), cx = 926;
     oval(900, 84, 128, 15, '#5a2b1a33');
     box(790, -46, 220, 96, 18, '#5d6068'); box(797, -41, 206, 14, 7, '#747880'); g.fillStyle = '#555861'; g.fillRect(899, -28, 2, 40);
-    owner(868, 58, 'right', tt, 0, { mouth: down ? 'smile' : '', brow: on(41, 45.4) ? 2 : 0, x: T > 40.6 && T < 54.6 ? 1.6 : down ? .6 : 0, y: T > 40.6 ? -.4 : down ? .6 : 1.4, reach: 2 });
-    box(808, 12, 184, 30, 8, '#868b95'); box(808, 36, 184, 40, 6, '#6b6f78'); g.fillStyle = '#5d6068'; g.fillRect(899, 14, 2, 60);
+    g.save(); g.beginPath(); g.rect(700, -200, 400, 214); g.clip();            // 只画上半身，坐着的腿和裙子在沙发前面另画
+    owner(868, 58, 'right', tt, 0, { mouth: down ? 'smile' : '', brow: on(41, 45.4) ? 2 : 0, x: T > 40.6 && T < 54.6 ? 1.6 : down ? .6 : 0, y: T > 40.6 ? -.4 : down ? .6 : 1.4, reach: 2 }); g.restore();
+    box(808, 12, 184, 30, 8, '#868b95'); box(808, 36, 184, 40, 6, '#6b6f78'); g.fillStyle = '#5d6068'; g.fillRect(899, 14, 2, 24);
     // 坐着的裙摆：从腰盖过膝盖，垂到沙发前面
+    oval(870, 85, 38, 6, '#5a2b1a44'); for (const X of [857, 879]) { box(X - 5, 60, 10, 20, 4, '#2b2531'); oval(X + 2, 81, 10, 5.5, '#4a4048'); }
     g.fillStyle = '#1f1b25'; g.beginPath(); g.moveTo(855, 6); g.bezierCurveTo(836, 14, 831, 26, 833, 66); g.lineTo(903, 66); g.bezierCurveTo(905, 26, 900, 14, 881, 6); g.closePath(); g.fill();
     for (let n = 0; n < 8; n++) oval(837.5 + n * 8.7, 67, 5.4, 4.5, '#37313f'); for (let n = 0; n < 7; n++) oval(841 + n * 9, 45, 5.6, 4.2, '#37313f');
     line('#544c5e', 1.5, () => { g.moveTo(860, 12); g.quadraticCurveTo(850, 24, 849, 62); g.moveTo(876, 12); g.quadraticCurveTo(887, 24, 887, 62); });
