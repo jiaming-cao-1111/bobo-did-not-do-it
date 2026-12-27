@@ -65,7 +65,7 @@ const EN = {
 '视线死角': 'Blind Spot', '啵啵，你在柜子后面干嘛？': 'Bobo, what are you doing behind the cabinet?',
 '绕圈子': 'Running in Circles', '别绕了，我头晕。': "Stop circling, I'm getting dizzy.",
 '新来的同事': 'New Coworker', '买了扫地机器人，家里终于干净了。': 'I bought a robot vacuum. A clean home at last.', '咖啡挡住路了，就让机器人来吸。地上的浅线是它要走的路线，啵啵走一步它走一步，按「等一下」可以原地等它。': 'Coffee in the way? Let the robot clean it up. The faint line is its route. It moves one step each time Bobo does, and you can tap Wait to stay put.',
-'站稳了': 'Hold On Tight', '机器人今天怎么走得特别慢？': 'Why is the robot so slow today?', '机器人不光会吸咖啡，背上还能站猫。': 'The robot does more than drink coffee. A cat fits on its back.',
+'机器人加班': 'Robot Overtime', '机器人，你怎么老在吸同一块地？': 'Robot, why do you keep cleaning the same spot?', '杯子会掉在机器人的路线上，把路堵住。别急着找别的路，等它开过来吸干净。': "The cup lands on the robot's route and blocks the way. Don't look for a way around. Let the robot come and clean it up.",
 '专车接送': 'Private Ride', '为什么机器人身上有猫毛？': 'Why is there cat hair on the robot?', '跳到机器人背上能搭车，也能借它的高度跳上高柜。按「等一下」原地不动。': 'Hop on the robot for a ride, or use it as a step up to a tall cabinet. Tap Wait to stay put.',
 '走廊惨案': 'Hallway Disaster', '啵啵，我只离开了五分钟。': 'Bobo, I was gone for five minutes.', '想想哪一摊咖啡要留给机器人。': 'Think about which puddle to leave for the robot.',
 '共同作案': 'Partners in Crime', '机器人你也学坏了？': 'Robot, not you too?',
