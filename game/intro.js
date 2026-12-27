@@ -116,7 +116,7 @@ const S = {
     line('#cfd8dd', 1.5, () => { g.moveTo(-10, 25); g.lineTo(-13, 50); g.moveTo(11, 26); g.lineTo(14, 48); }); oval(0, 39, 7, 7, '#e5432f'); g.restore();
     if (t >= 7) { const x = lerp(lerp(hx - 24, hx - 40, fall), -112, roll), y = lerp(hy + 14, 117, fall * fall) - Math.abs(Math.sin(roll * Math.PI * 2)) * 12 * (1 - roll), k = lerp(.62, 1, fall); g.save(); g.translate(x, y); g.rotate(1.25 * (1 - fall) - Math.sin(roll * Math.PI * 2) * .25); g.scale(k, k); cuke(0, 0); g.restore(); }
     if (t > 8.1 && t < 9.1) { g.lineWidth = 8; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.font = '46px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.strokeText('！', -112, -30); text('！', -112, -30, 46, '#e5432f'); }
-    say('嘿嘿，啵啵——', f[0], -18, 1.6, 3.2); say('CMY 来玩，你自求多福。', -62, -28, 3.4, 5.1); say('我还带了菜，今天晚上吃！', f[0], -18, 5.3, 7.3);
+    say('嘿嘿，啵啵——', f[0], -18, 1.6, 3.2); say('啵啵，CMY 来看你了。', -62, -28, 3.4, 5.1); say('我还带了菜，今天晚上吃！', f[0], -18, 5.3, 7.3);
   }, sound: ({ note, noise, meow }) => [[.1, () => note(76, 1, .2)], [.5, () => note(72, 1.4, .2)], [5.4, () => noise(.12, 3200, .05)], [6.7, () => noise(.18, 3200, .07)], [7.35, () => noise(.1, 400, .2)], [8.15, () => meow(.5, .24)], ...[[1.8, 55], [2.2, 58], [3.4, 60], [5.3, 64]].map(([t, m]) => [t, () => note(m)])] },
   // 六：隧道没管住它，CJM 决定装监控
   6: { len: 9, marks: [1.1, 3.9, 6], pic: 6.9, play({ g, cat, owner, tunnel, cup, seg, on, say, jump, now, t, lerp }) {
