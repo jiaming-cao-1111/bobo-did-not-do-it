@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), G = path.join(__dirname, '../game/');
 require(G + 'i18n.js');
 const read = f => fs.readFileSync(G + f, 'utf8'), zh = /[\u4e00-\u9fff]/, found = new Set(), all = [];
-for (const f of ['levels.js', 'main.js', 'draw.js', 'story.js', 'intro.js']) {
+for (const f of ['levels.js', 'main.js', 'draw.js', 'draw2.js', 'story.js', 'intro.js']) {
   const src = read(f).split('\n').map(l => l.replace(/(^|\s)\/\/ .*$/, '').replace(/\/\/ [\u4e00-\u9fff].*$/, '')).join('\n'); all.push(src);
   for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) if (zh.test(m[1])) found.add(m[1]);
   for (const m of src.matchAll(/`([^`]*)`/g)) if (zh.test(m[1].replace(/'[^']*'/g, ''))) found.add('模板字符串：' + m[1]);

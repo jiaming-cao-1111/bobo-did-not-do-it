@@ -42,7 +42,8 @@ python3 -m http.server 8791 --directory game
 - `game/story.js`：动画播放器，以及通关后的结局动画（剧透：玩到最后再看）
 - `game/engine.js`：规则和自动解题器
 - `game/levels.js`：关卡地图，用字符画的
-- `game/draw.js`：画面，全部用 canvas 现画
+- `game/draw.js`：画面，全部用 canvas 现画；动画和老画风在这里
+- `game/draw2.js`：新画风，在「设定」里切换，默认用老画风
 - `game/main.js`：操作、声音、台词和进度
 - `tools/verify.js`：检查每一关能否通关，以及最少步数对不对
 - `tools/check-owner.js`：检查 CJM 的关卡能不能靠干等混过去

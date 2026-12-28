@@ -19,7 +19,7 @@ const CAPS = [[.6, 4.4, '第一只杯子碎掉的那天晚上，CJM 靠咖啡加
 const cat0 = 84, near = 24;                      // 啵啵在桌上的位置；near 是凑到 CJM 手边
 
 function draw(ctx, W, H, T, calm) {
-  const K = Draw.kit(ctx), { box, oval, poly, line, heart, arm, paw, wrap, cat, owner, cup, puddle, torch, guitar, chair, ease, cl, lerp } = K, g = ctx;
+  const K = Draw.kit(ctx, calm ? 1000 : T * 1000), { box, oval, poly, line, heart, arm, paw, wrap, cat, owner, cup, puddle, torch, guitar, chair, ease, cl, lerp } = K, g = ctx;
   const seg = (a, b) => ease(cl((T - a) / (b - a))), on = (a, b) => T >= a && T < b, ms = T * 1000;
   let i = SHOTS.length - 1; while (SHOTS[i][0] > T) i--;
   const [t0, A, B] = SHOTS[i], k = calm ? 0 : ease(cl((T - t0) / ((SHOTS[i + 1]?.[0] ?? END) - t0))), [cx, cy, cw, ch] = A.map((a, n) => lerp(a, B[n], k));
@@ -44,6 +44,8 @@ function draw(ctx, W, H, T, calm) {
   {
 
   // ---- 房间 ----
+  const hr = 11 + seg(9, 13.4) * 1.8;            // 挂钟：11 点走到快 1 点
+  if (K.night) K.night(T, hr); else {
   g.fillStyle = '#c3bab0'; g.fillRect(-700, -800, 1400, 880);
   g.fillStyle = '#f7f4ee'; g.fillRect(-700, 66, 1400, 9);
   g.fillStyle = '#bb9878'; g.fillRect(-700, 75, 1400, 800); g.fillStyle = '#a88464'; for (let n = 0; n < 16; n++) g.fillRect(-700, 75 + n * 26 + n * n, 1400, 2);
@@ -56,10 +58,10 @@ function draw(ctx, W, H, T, calm) {
     for (let a = 0; a < 3; a++) for (let b = 0; b * 15 + 14 < h; b++) if ((n * 7 + a * 5 + b * 3) % 4 === 0 && T < 9 + (n * 5 + a * 3 + b) % 9) { g.fillStyle = '#ffd98a'; g.fillRect(x + 7 + a * 13, -38 - h + b * 15, 6, 8); }   // 夜深了，对面的灯一盏盏灭掉
   });
   g.fillStyle = '#ebe6df'; g.fillRect(-64, -254, 5, 210); box(-272, -274, 424, 24, 3, '#e4e0d8'); box(-274, -44, 428, 9, 2, '#f7f4ee');
-  // 挂钟：11 点走到快 1 点
-  const hr = 11 + seg(9, 13.4) * 1.8, kx = 206, ky = -140; oval(kx + 2, ky + 3, 27, 27, '#5a2b1a33'); oval(kx, ky, 26, 26, '#26222d'); oval(kx, ky, 22, 22, '#fffaf0');
+  const kx = 206, ky = -140; oval(kx + 2, ky + 3, 27, 27, '#5a2b1a33'); oval(kx, ky, 26, 26, '#26222d'); oval(kx, ky, 22, 22, '#fffaf0');
   for (let n = 0; n < 12; n++) oval(kx + Math.sin(n * Math.PI / 6) * 18, ky - Math.cos(n * Math.PI / 6) * 18, 1.3, 1.3, '#26222d');
   for (const [a, l, w] of [[hr / 12, 11, 3.5], [hr % 1, 16, 2.2]]) line('#26222d', w, () => { g.moveTo(kx, ky); g.lineTo(kx + Math.sin(a * 6.283) * l, ky - Math.cos(a * 6.283) * l); });
+  }
   guitar(-248, 92); torch(262, 96);
 
   // ---- CJM ----
@@ -68,11 +70,13 @@ function draw(ctx, W, H, T, calm) {
   const mood = look ? { reach: true, brow: T < 24.8 ? 3 : 1, mouth: T < 24.8 ? 'o' : 'smile', x: .5, y: .4 } : { y: 1.2, lid: .35 };
   owner(-34, 42 + tap, look ? 'right' : 'down', look ? 1000 : ms, 0, mood);
   // ---- 书桌 ----
+  if (K.desk) K.desk(); else {
   g.fillStyle = '#5a2b1a33'; g.fillRect(-196, 150, 384, 16);
   for (const x of [-186, 158]) { g.fillStyle = '#26222d'; g.fillRect(x, 44, 12, 112); }
   g.fillStyle = '#80472f'; g.fillRect(-200, 0, 384, 40); g.fillStyle = '#a86b4e'; g.fillRect(-200, 0, 384, 2.5); g.fillStyle = '#5c301f'; g.fillRect(-200, 40, 384, 13);
   poly('#f3ead8', [-160, 12], [-112, 9], [-106, 28], [-158, 31]); line('#b9ab93', 1.5, () => { for (const q of [15, 19, 23]) { g.moveTo(-152, q + 1); g.lineTo(-116, q - 1); } });
   oval(-34, 31, 48, 5, '#5a2b1a44'); box(-72, -16, 76, 45, 4, '#c9ced2'); box(-76, 26, 84, 5, 2, '#aeb5ba'); oval(-34, 8, 5, 4, '#9aa1a7'); for (const [a, b] of [[-6, 3], [-2.3, 0], [2.3, 0], [6, 3]]) oval(-34 + a, b, 1.8, 2.3, '#9aa1a7');
+  }
 
   // ---- 杯子：推一下，停一下，再推一下 ----
   const push = seg(18.3, 18.8) * 13 + seg(19.4, 19.9) * 13 + seg(20.6, 21) * 12, cupX = 136 + push, fall = cl((T - 20.95) / .6);

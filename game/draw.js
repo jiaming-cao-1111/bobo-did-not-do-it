@@ -339,20 +339,30 @@ function cat(x, y, d, t, sq, happy, m = {}) {           // 纯黑德文卷毛猫
   g.restore();
 }
 
+// 画风：一套画风就是一组同名的画法。这里是老画风，新画风在 draw2.js 里；动画、规则和台词两套共用
+const mark = (x, y, near) => { box(x - 42, y - 42, 84, 84, 10, near ? '#ff5fa27c' : '#ff3b2350'); if (near) heart(x, y + 26, 8, '#ff3f8ecc'); };
+const trim = (W, H) => { g.fillStyle = '#7b5c45'; g.fillRect(0, H - 12, W, 12); g.fillStyle = '#5a2b1a22'; g.fillRect(0, TOP, W, 9); };
+const face = (w, h) => box(0, 0, w, h, 12, '#a9b5b8');
+const SKINS = { old: { room, floor, trim, block, piano, obstacle, bed, puddle, card, carton, cup, robot, cuke, tunnel, guitar, torch, chair, arm, owner, friend, paw, cat, shade, mark, face, route: ['#0f7f88', .3] } };
+let S = SKINS.old;
+const use = (ctx, now = 1000) => { g = ctx; S.use?.(ctx, now); };
+
 // v: {lv, prev, s, ev, mid, dir, t(毫秒), hint, bump, still}
 globalThis.Draw = {
+  skins: SKINS, art: 'old', style(name) { this.art = SKINS[name] ? name : 'old'; S = SKINS[this.art]; },
   // 字条旁和过关画面用的小头像；withCat 时啵啵在旁边装睡
   portrait(cv, withCat) {
-    const r = 2, w = withCat ? 190 : 84, h = withCat ? 120 : 92; cv.width = w * r; cv.height = h * r; g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0);
+    const r = 2, w = withCat ? 190 : 84, h = withCat ? 120 : 92; cv.width = w * r; cv.height = h * r; use(cv.getContext('2d')); g.setTransform(r, 0, 0, r, 0, 0); const { owner, cat, face } = S;
     if (withCat) { g.scale(.78, .78); owner(76, 126, 'right', 1000); cat(172, 128, 'down', 1000, .06, true); }
-    else { box(0, 0, w, h, 12, '#a9b5b8'); g.scale(1.5, 1.5); owner(28, 122, 'down', 1000); }
+    else { face(w, h); g.scale(1.5, 1.5); owner(28, 122, 'down', 1000); }
   },
   // 过场动画借用这些画法：先把画布交进来
-  kit(ctx) { g = ctx; return { box, oval, poly, line, heart, arm, paw, wrap, cat, owner, friend, cup, puddle, torch, guitar, chair, robot, carton, cuke, tunnel, bed, ease, cl, lerp }; },
+  kit(ctx, now) { use(ctx, now); return { box, oval, poly, line, heart, wrap, ease, cl, lerp, ...S }; },
   size: lv => [(lv.w - 2) * U, (lv.h - 2) * U + TOP + 12], U, TOP,
   pos: (lv, p) => [(p % lv.w - .5) * U, (Math.floor(p / lv.w) - .5) * U + TOP],
   frame(ctx, v, now) {
-    g = ctx; const { lv, s, prev, ev } = v, [W, H] = this.size(lv), P = p => this.pos(lv, p);
+    use(ctx, v.still ? 1000 : now); const { room, floor, trim, block, piano, obstacle, bed, puddle, card, carton, cup, robot, cuke, tunnel, owner, friend, cat, shade, mark } = S;
+    const { lv, s, prev, ev } = v, [W, H] = this.size(lv), P = p => this.pos(lv, p);
     const get = t => ev.find(e => e.t === t), tn = get('tunnel'), slow = ev.some(e => e.t === 'startle' || e.t === 'tunnel');
     const a = ease(cl(v.t / (tn ? 560 : slow ? 280 : 130))), b = ease(cl((v.t - 70) / 150)), fall = cl(v.t / 300), done = fall >= 1;
     const sm = get('smash'), so = get('soak');
@@ -362,8 +372,7 @@ globalThis.Draw = {
     if (sm && done && v.t < 480 && !v.still) g.translate(Math.sin(v.t) * 4, Math.cos(v.t * 1.3) * 3);
     room(W, H);
     floor(lv);
-    g.fillStyle = '#7b5c45'; g.fillRect(0, H - 12, W, 12);
-    g.fillStyle = '#5a2b1a22'; g.fillRect(0, TOP, W, 9);
+    trim(W, H);
     bed(...P(lv.goal));
     s.card.forEach(p => { if (!(so && so.p === p && a < 1) && !(sm && sm.box && sm.p === p && !done)) card(...P(p)); });
     const wet = p => { const [x, y] = P(p), h = lv.base[p] * L; puddle(x, y - h, sm && sm.p === p && !prev.wet.includes(p) ? cl((v.t - 280) / 160) : 1); };
@@ -373,12 +382,12 @@ globalThis.Draw = {
     s.bots.forEach((o, i) => {
       const { ahead, back } = Engine.route(lv, s, i); if (!ahead.length) return;
       const [ax, ay] = P(ahead[ahead.length - 1]), [bx, by] = P(back.length ? back[back.length - 1] : o.p);
-      g.lineCap = 'round'; g.globalAlpha = .3; line('#0f7f88', 6, () => { g.moveTo(bx, by); g.lineTo(ax, ay); }); g.globalAlpha = 1;
+      g.lineCap = 'round'; g.globalAlpha = S.route[1]; line(S.route[0], 6, () => { g.moveTo(bx, by); g.lineTo(ax, ay); }); g.globalAlpha = 1;
     });
     // 主人的视线范围
     const near = s.caught ? [] : Engine.reach(lv, s).filter(p => !s.wet.includes(p) || s.bots.some(b => b.p === p)), see = [...new Set([...Engine.sight(lv, s), ...near])];
-    const mark = p => { const [x, y] = P(p); box(x - 42, y - 42 - lv.base[p] * L, 84, 84, 10, near.includes(p) ? '#ff5fa27c' : '#ff3b2350'); if (near.includes(p)) heart(x, y - lv.base[p] * L + 26, 8, '#ff3f8ecc'); };
-    if (b >= 1) see.filter(p => !lv.base[p]).forEach(mark);
+    const red = p => { const [x, y] = P(p); mark(x, y - lv.base[p] * L, near.includes(p)); };
+    if (b >= 1) see.filter(p => !lv.base[p]).forEach(red);
     // 立体物按前后顺序画
     const it = [], add = (y, z, f) => it.push([y + z / 1000, f]);
     for (let p = 0; p < lv.w * lv.h; p++) {
@@ -387,7 +396,7 @@ globalThis.Draw = {
       if (lv.wall[p]) add(cy, 0, () => obstacle(cx, cy, (x * 3 + y * 2) % 5));
       if (h) {
         const open = {}; for (const d in Engine.DIRS) open[d] = lv.base[Engine.step(lv, p, d)] !== h || lv.piano.includes(Engine.step(lv, p, d)) !== lv.piano.includes(p);
-        add(cy, 0, () => { if (lv.piano.includes(p)) piano(cx - U / 2, cy - U / 2, open, s.cat === p ? v.notes || 0 : -1); else block(cx - U / 2, cy - U / 2, h * L, h, open, p); if (wets.includes(p)) wet(p); if (b >= 1 && see.includes(p)) mark(p); });
+        add(cy, 0, () => { if (lv.piano.includes(p)) piano(cx - U / 2, cy - U / 2, open, s.cat === p ? v.notes || 0 : -1); else block(cx - U / 2, cy - U / 2, h * L, h, open, p); if (wets.includes(p)) wet(p); if (b >= 1 && see.includes(p)) red(p); });
       }
     }
     lv.cuke.forEach(p => { const [x, y] = P(p); add(y, 1, () => cuke(x, y)); });
@@ -408,6 +417,7 @@ globalThis.Draw = {
       add(Math.max(Y, b < 1 ? Math.max(w, y) : 0), 2, () => (o.pal ? friend : owner)(X, Y - (b < 1 ? Math.abs(Math.sin(b * 3.14)) * 4 : 0), o.d, v.still ? 1000 : now, b < 1 ? Math.sin(b * 6.28) * 3 : 0, o.pal ? s.caught && v.t > 560 : {}, o.pal && Math.abs(s.cat % lv.w - o.p % lv.w) + Math.abs(Math.floor(s.cat / lv.w) - Math.floor(o.p / lv.w)) < 3));   // 猫到了跟前才伸手
       const lost = !o.pal && o.at < 0;
       if (lost && b >= 1) add(Y, 3, () => {      // 跟丢了：头顶一个问号
+        if (S.lost) return S.lost(X - 34, Y - 94);
         const j = v.still ? 0 : Math.sin(now / 260) * 3; oval(X - 34, Y - 94 + j, 17, 17, '#2a2230'); oval(X - 34, Y - 94 + j, 14, 14, '#ffca3a');
         g.fillStyle = '#2a2230'; g.font = 'bold 24px "PingFang SC",sans-serif'; g.textAlign = 'center'; g.fillText('?', X - 34, Y - 85.5 + j);
       });
@@ -435,18 +445,20 @@ globalThis.Draw = {
       if (a >= 1 && v.t < 260 && h0 !== h1) sq = .1;
       const order = Math.max(y, a < 1 ? Math.max(y0, y1) : 0); // 先定前后顺序，撞墙晃动不能影响它
       if (v.bump) { const k = Math.sin(cl((now - v.bump.at) / 180) * Math.PI) * 12, [i, j] = Engine.DIRS[v.bump.d] || [0, 0]; x += i * k; y += j * k; }
+      const nx = Engine.step(lv, s.cat, v.dir), tap = a >= 1 && b >= 1 && !v.happy && s.cups.includes(nx) && hb(s, nx) === Math.round(h1 / L);   // 旁边就有够得着的杯子：新画风里会伸出一只爪
       const ct = s.own.find(o => o.pal);
       if (s.caught && v.t > 260) {                // 被抱在怀里，挣扎也没用
         const [hx, hy] = P(ct.p), k = ease(cl((v.t - 260) / 380)), w = v.bump && now - v.bump.at < 400 ? Math.sin(now / 25) * 4 : 0;
         const ax = lerp(x, hx, k), ay = lerp(y - z, hy - 30, k) - Math.sin(k * Math.PI) * 16;
         add(9000, 0, () => {
           g.save(); g.translate(ax + w, ay); g.scale(1 - k * .18, 1 - k * .18); cat(0, 0, 'down', v.still ? 1000 : now, 0, false); g.restore();
-          if (k >= 1) { line('#5a6072', 10, () => { g.moveTo(hx - 24, hy - 48); g.quadraticCurveTo(hx - 24, hy - 18, hx - 4, hy - 22); g.moveTo(hx + 24, hy - 48); g.quadraticCurveTo(hx + 24, hy - 16, hx + 4, hy - 20); }); oval(hx - 4, hy - 22, 6, 5.5, '#f3cdb0'); oval(hx + 6, hy - 20, 6, 5.5, '#f3cdb0'); for (let i = 0; i < 3; i++) { const q = v.still ? .4 : (now / 1500 + i / 3) % 1; g.globalAlpha = 1 - q; heart(hx + (i - 1) * 34, hy - 100 - q * 34, 9 + i % 2 * 3, '#ff3f8e'); g.globalAlpha = 1; } }
+          if (k >= 1) { if (S.hold) S.hold(hx, hy); else { line('#5a6072', 10, () => { g.moveTo(hx - 24, hy - 48); g.quadraticCurveTo(hx - 24, hy - 18, hx - 4, hy - 22); g.moveTo(hx + 24, hy - 48); g.quadraticCurveTo(hx + 24, hy - 16, hx + 4, hy - 20); }); oval(hx - 4, hy - 22, 6, 5.5, '#f3cdb0'); oval(hx + 6, hy - 20, 6, 5.5, '#f3cdb0'); } for (let i = 0; i < 3; i++) { const q = v.still ? .4 : (now / 1500 + i / 3) % 1; g.globalAlpha = 1 - q; heart(hx + (i - 1) * 34, hy - 100 - q * 34, 9 + i % 2 * 3, '#ff3f8e'); g.globalAlpha = 1; } }
         });
-      } else add(order, 5, () => { if (size <= 0) return; if (s.ride < 0) shade(x, y - z + 16, 24 * size); g.save(); g.translate(x, y - z + 6 * (1 - size)); g.scale(size, size); cat(0, 0, v.dir, v.still ? 1000 : now, sq, v.happy); g.restore(); });
+      } else add(order, 5, () => { if (size <= 0) return; if (s.ride < 0) shade(x, y - z + 16, 24 * size); g.save(); g.translate(x, y - z + 6 * (1 - size)); g.scale(size, size); cat(0, 0, v.dir, v.still ? 1000 : now, sq, v.happy, { tap }); g.restore(); });
       if (st && v.t < 700) add(9999, 0, () => { g.font = '54px "ZCOOL KuaiLe","PingFang SC",sans-serif'; g.textAlign = 'center'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.fillStyle = '#e5432f'; const ty = Math.max(50, y - z - 74); g.strokeText('！', x + 14, ty); g.fillText('！', x + 14, ty); });
     }
     it.sort((p, q) => p[0] - q[0]).forEach(i => i[1]());
+    S.light?.(W, H);
     if (sm && done && v.t < 1100 && !v.still) {
       const [x, y0] = P(sm.p), y = y0 - lv.base[sm.p] * L, k = (v.t - 300) / 800;
       for (let i = 0; i < (sm.hit ? 22 : 12); i++) { const an = i * .53 + sm.p, r = 40 + i * 13 % 50; g.globalAlpha = 1 - k; g.save(); g.translate(x + Math.cos(an) * r * k * 1.6, y - Math.abs(Math.sin(an)) * r * 2 * k + 130 * k * k); g.rotate(i + k * 9); poly(i % 3 ? '#fff' : i % 2 ? '#e5432f' : '#8b5830', [-6, 4], [6, 3], [0, -7]); g.restore(); }

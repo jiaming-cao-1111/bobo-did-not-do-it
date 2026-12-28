@@ -1,7 +1,7 @@
 {
 const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let save = { stars: {}, at: 0, mute: false, sense: false, all: false, lang: '' };   // sense：咪的第六感，走进死局时提醒；all：解锁全部关卡
+let save = { stars: {}, at: 0, mute: false, sense: false, all: false, art: false, lang: '' };   // art：用新画风；sense：咪的第六感，走进死局时提醒；all：解锁全部关卡
 let old = null; try { old = JSON.parse(localStorage.getItem('cat-pusher')); Object.assign(save, old); } catch {}
 save.lang ||= old || /^zh/i.test(navigator.language) ? 'zh' : 'en';       // 新玩家跟浏览器语言走；以前玩过的保持中文
 const store = () => { try { localStorage.setItem('cat-pusher', JSON.stringify(save)); } catch {} };
@@ -275,15 +275,18 @@ $('levels').addEventListener('click', e => { const b = e.target.closest('button'
   if (isOpen(i)) enter(i); else { put('msay', '还没解锁，先过前一关。'); tone(160, 90, .1, 'triangle', .2); } });
 // 设定
 const opts = $('opts');
-for (const b of document.querySelectorAll('.set')) b.addEventListener('click', () => { $('snd').checked = !save.mute; $('sense').checked = save.sense; $('all').checked = !!save.all; sure(false); opts.showModal(); });
+for (const b of document.querySelectorAll('.set')) b.addEventListener('click', () => { $('snd').checked = !save.mute; $('sense').checked = save.sense; $('art').checked = !!save.art; $('all').checked = !!save.all; sure(false); opts.showModal(); });
 // 重开存档：先问一次。清掉进度、爪印和没打完的那一局，解锁全部也关掉；声音和咪的第六感保留
 function sure(on) { $('sure').hidden = !on; $('wipe1').hidden = on; $('optx').hidden = on; }
 $('wipe1').addEventListener('click', () => { sure(true); $('wipe0').focus(); });
 $('wipe0').addEventListener('click', () => { sure(false); $('wipe1').focus(); });
-$('wipe2').addEventListener('click', () => { save = { stars: {}, at: 0, mute: save.mute, sense: save.sense, lang: save.lang }; hist = []; load(0); opts.close(); show('title'); });
+$('wipe2').addEventListener('click', () => { save = { stars: {}, at: 0, mute: save.mute, sense: save.sense, art: save.art, lang: save.lang }; hist = []; load(0); opts.close(); show('title'); });
 $('optx').addEventListener('click', () => opts.close());
 opts.addEventListener('click', e => { if (e.target === opts) { const r = opts.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) opts.close(); } });   // 点外面也能关
 $('snd').addEventListener('change', e => { save.mute = !e.target.checked; store(); wake(); meow(); });
+// 画风：标题、关卡、片头和头像一起换
+const paint = () => { Draw.style(save.art ? 'new' : 'old'); Draw.portrait($('me')); Draw.portrait($('duo'), true); if (scene === 'map') picture(); };
+$('art').addEventListener('change', e => { save.art = e.target.checked; store(); paint(); });
 $('sense').addEventListener('change', e => { save.sense = e.target.checked; store(); if (save.sense) check(); else { clearTimeout(think); if (dead) { dead = false; hud(); say(''); } } });
 $('all').addEventListener('change', e => { save.all = e.target.checked; store(); if (scene === 'map') list(); });
 // 语言：页面上固定的文字先记住中文原文，切换时整页重写一遍
@@ -353,7 +356,7 @@ Story.addIntros(CHAPTERS.map((c, i) => [NTH(i), c[0]]));
 speakIn(save.lang);
 const start = d => {
   const live = d?.moves?.length > 0; if (!live) d = save.run;      // 公开链接第一次打开也会给一个空的 d，那不算玩到一半
-  Draw.portrait($('me')); Draw.portrait($('duo'), true);
+  paint();
   const at = LEVELS.findIndex(l => l.id === (d?.n ?? save.at)), ok = at >= 0 && isOpen(at); if (!ok) d = null;
   load(ok ? at : todo());
   for (const m of d?.moves || []) { const r = Engine.move(lv, s, m); if (r.no) break; hist.push({ s, d: m }); s = r.s; }

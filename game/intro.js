@@ -3,11 +3,12 @@
 const CARD = 1.7, FLOOR = 100;                   // 章名停留的时间；站在地上的人和猫的 y
 // 客厅的一角：左边沙发，右边一矮一高两个柜子
 function stage(ctx, W, H, T, calm, title, play, z = Math.min(W / 470, H / 264), cx = 20) {
-  const K = Draw.kit(ctx), g = ctx, { box, oval, poly, line, bed, wrap, ease, cl, lerp } = K, t = T - CARD;
+  const K = Draw.kit(ctx, calm ? 1000 : T * 1000), g = ctx, { box, oval, poly, line, bed, wrap, ease, cl, lerp } = K, t = T - CARD;
   const text = (s, x, y, size, c, max) => { s = tr(s); g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const w = max && g.measureText(s).width; if (w > max) g.font = g.font.replace(/[\d.]+px/, size * max / w + 'px'); g.textAlign = 'center'; g.fillStyle = c; g.fillText(s, x, y); };
   const seg = (a, b) => ease(cl((t - a) / (b - a))), on = (a, b) => t >= a && t < b, now = calm ? 1000 : T * 1000;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#c3bab0'; g.fillRect(0, 0, W, H);
   g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-cx, -8);
+  if (K.den) K.den(); else {
   g.fillStyle = '#c3bab0'; g.fillRect(-700, -800, 1400, 870); g.fillStyle = '#f7f4ee'; g.fillRect(-700, 62, 1400, 9);
   g.fillStyle = '#c9a98d'; g.fillRect(-700, 71, 1400, 800); g.fillStyle = '#b08d6d'; for (let n = 0; n < 16; n++) g.fillRect(-700, 71 + n * 26 + n * n, 1400, 2);
   box(-196, -190, 226, 150, 3, '#ebe6df'); const s = g.createLinearGradient(0, -184, 0, -46); s.addColorStop(0, '#bfe0ee'); s.addColorStop(1, '#f4f8ee'); g.fillStyle = s; g.fillRect(-190, -184, 214, 138); g.save(); g.beginPath(); g.rect(-190, -184, 214, 138); g.clip();
@@ -18,6 +19,7 @@ function stage(ctx, W, H, T, calm, title, play, z = Math.min(W / 470, H / 264), 
   g.fillStyle = '#80472f'; g.fillRect(66, 6, 112, 30); g.fillStyle = '#a86b4e'; g.fillRect(66, 6, 112, 3); g.fillStyle = '#5c301f'; g.fillRect(66, 36, 112, 48); g.fillStyle = '#3c1e13'; g.fillRect(76, 44, 92, 34); box(110, 44, 24, 5, 2, '#2b1810');
   g.fillStyle = '#9aa1ad'; g.fillRect(178, -78, 108, 30); g.fillStyle = '#bcc2cb'; g.fillRect(178, -78, 108, 3); g.fillStyle = '#6b727e'; g.fillRect(178, -48, 108, 132);
   for (const y of [-40, 22]) { g.fillStyle = '#454b56'; g.fillRect(186, y, 92, 54); for (let i = 0; i < 8; i++) { const h = 30 + (i * 7 + y) % 13; g.fillStyle = ['#e3b04b', '#c96a4a', '#f3ead8', '#5f9ea0', '#a8433a'][(i + (y > 0 ? 2 : 0)) % 5]; g.fillRect(190 + i * 10.6, y + 54 - h, 8.6, h); } }
+  }
   const bubbles = [];
   const say = (s, X, Y, a, b, size = 20) => { if (on(a, b)) bubbles.push(() => {
     const p = calm ? 1 : Math.min(1, (t - a) / .16); g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; const rows = wrap(tr(s), 250), w = Math.max(...rows.map(r => g.measureText(r).width)) + 24, h = rows.length * (size + 3) + 14, bx = Math.max(-208 + w / 2, Math.min(248 - w / 2, X));
@@ -188,7 +190,7 @@ function prologue(ctx, W, H, T, calm, first) {
   veil(g, W, H, 1 - seg(0, .9));
   const up = seg(15.6, 16.3); if (!up) return;
   const text = (s, x, y, size, c, al = 'left') => { s = tr(s); g.font = `${size}px "ZCOOL KuaiLe","PingFang SC",sans-serif`; g.textAlign = al; g.fillStyle = c; g.fillText(s, x, y); };
-  if (!thumb || thumb.width !== W || thumb.height !== H) { thumb = document.createElement('canvas'); thumb.width = W; thumb.height = H; first(thumb.getContext('2d'), W, H, calm); Draw.kit(ctx); }
+  if (!thumb || thumb.art !== Draw.art || thumb.width !== W || thumb.height !== H) { thumb = document.createElement('canvas'); thumb.art = Draw.art; thumb.width = W; thumb.height = H; first(thumb.getContext('2d'), W, H, calm); Draw.kit(ctx); }
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(20,16,28,${up * .62})`; g.fillRect(0, 0, W, H);
   // 手机从下面举上来，录像一条条往回翻
   const oy = (1 - up) * 260, th = 44, tw = th * W / H, RH = 56, n = ROWS.length, y0 = -58, off = seg(16.6, 19.2) * (n * RH - 62), ty = y0 + n * RH - off, tx = -112;

@@ -10,7 +10,7 @@ const EN = {
 '再捣一次': 'Do it again', '下一关': 'Next level', '撤销': 'Undo', '重来': 'Restart', '等一下': 'Wait', '提示': 'Hint',
 'CJM 的头像': 'Portrait of CJM', 'CJM 留给啵啵的字条': "CJM's note to Bobo", '杯子没碎': 'cups intact', '已走步数': 'steps taken', '步内三个爪印': 'steps for 3 paws',
 '键盘：方向键或 WASD 移动，Z 撤销，R 重来，空格等一下。触屏：在房间里滑动，不松手能连着走，也可以点啵啵的旁边。': 'Keyboard: arrows or WASD to move, Z to undo, R to restart, Space to wait. Touch: swipe in the room, keep your finger down to keep walking, or tap next to Bobo.',
-'语言': 'Language', '声音': 'Sound', '咪的第六感': "Cat's sixth sense", '走进死路时，啵啵会有种不祥的预感。': 'Bobo gets a bad feeling when you walk into a dead end.',
+'语言': 'Language', '声音': 'Sound', '新画风': 'New art style', '光影更细的新版画面，随时能换回来。': 'Richer light and detail. Switch back any time.', '咪的第六感': "Cat's sixth sense", '走进死路时，啵啵会有种不祥的预感。': 'Bobo gets a bad feeling when you walk into a dead end.',
 '解锁全部关卡': 'Unlock all levels', '不用按顺序，每一关都能直接玩。': 'Play any level, in any order.',
 '重开存档': 'Reset progress', '所有通关进度和爪印都会清空，找不回来。确定重开吗？': 'This erases all your progress and paw prints for good. Start over?', '算了': 'Never mind', '清空重开': 'Erase it all', '好了': 'Done',
 '跳过': 'Skip', '监控录像': 'Camera footage',
