@@ -247,7 +247,7 @@ function win() {
     const main = LEVELS.slice(0, EXTRA), done = main.filter(l => save.stars[l.id]), sum = f => done.reduce((a, l) => a + f(l), 0), rest = main.length - done.length;
     put('wm', ['结案报告：啵啵涉嫌摔碎 {0} 只杯子，留下 {1} / {2} 个爪印，被 CMY 抱走猛吸 {3} 次。', sum(l => Engine.parse(l.map).lv.total), sum(l => save.stars[l.id]), main.length * 3, save.caught || 0], rest ? ['还有 {0} 起案件没有侦破。', rest] : '全部案件告破。', '最终结论：不是啵啵干的。'); put('wt', '本案撤销'); put('next', '看番外');
   } : null;
-  if (last) { put('wt', '最后一只杯子也碎了'); put('wm', '啵啵跑回沙发，闭上眼睛装睡。CJM 的脚步声越来越近了……'); }
+  if (last) { put('wt', '最后一只杯子也碎了'); put('wm', '啵啵跑回沙发，闭上眼睛装睡。CJM 打开了监控录像……'); }
   else if (FIRST.includes(n + 1) || n === LEVELS.length - 1) { put('wt', ['「{0}」结案！', CHAPTERS[chap(n)][0]]); put('wm', tally, CHAPTERS[chap(n)][2]); }
   save.run = null; store();
   put('next', last ? '接着看' : n === LEVELS.length - 1 ? '回到选关' : !FIRST.includes(n + 1) ? '下一关' : '下一章');

@@ -31,7 +31,7 @@ const EN = {
 // ---- 过关 ----
 '监控全拍到了，但啵啵很可爱': 'It is all on camera, but Bobo is cute', '啵啵装睡成功！': 'Bobo is "asleep"!', '摔碎 {0} 只杯子，走了 {1} 步。': 'Cups smashed: {0}. Steps: {1}.', '一步都没浪费。': 'Not one step wasted.', '干净利落。': 'Clean work.', '{0} 步以内就有三个爪印。': 'Finish in {0} steps for three paws.',
 '结案报告：啵啵涉嫌摔碎 {0} 只杯子，留下 {1} / {2} 个爪印，被 CMY 抱走猛吸 {3} 次。': 'Final report on Bobo. Cups allegedly smashed: {0}. Paw prints left: {1} / {2}. Times hugged by CMY: {3}.', '还有 {0} 起案件没有侦破。': 'Cases still open: {0}.', '全部案件告破。': 'All cases closed.', '最终结论：不是啵啵干的。': "Verdict: Bobo didn't do it.", '本案撤销': 'Case dismissed', '回到选关': 'Back to levels',
-'最后一只杯子也碎了': 'The last cup is gone', '啵啵跑回沙发，闭上眼睛装睡。CJM 的脚步声越来越近了……': "Bobo runs back to the sofa and shuts both eyes. CJM's footsteps are getting closer...", '「{0}」结案！': 'Case closed: {0}!', '接着看': 'Keep watching',
+'最后一只杯子也碎了': 'The last cup is gone', '啵啵跑回沙发，闭上眼睛装睡。CJM 打开了监控录像……': 'Bobo runs back to the sofa and shuts both eyes. CJM opens the camera footage...', '「{0}」结案！': 'Case closed: {0}!', '接着看': 'Keep watching',
 // ---- CJM 的台词 ----
 '啵啵，离杯子远点！': 'Bobo, away from the cup!', '我看着你呢。': "I'm watching you.", '爪子放下！': 'Paws down!', '我数三下，三！': 'I count to three. Three!', '你给我站住！': 'Stop right there!', '小短腿还挺快。': 'Fast, for such short legs.', '又想推哪个？': 'Which one is it now?', '别装无辜！': "Don't play innocent!", '有本事别回家吃饭！': 'No dinner for you, then!', '今天一个都不许碎！': 'Nothing breaks today!',
 '抓到你了吧！': 'Got you!', '想都别想。': "Don't even think about it.", '爪子，拿开。': 'Paw. Off.', '别用那种眼神看我。': "Don't give me that look.", '再推一个试试？': 'Go on, push one more.',
@@ -97,9 +97,7 @@ const EN = {
 '我回去继续工作了。': 'Back to work, then.', '快递先放这儿，加完班再拆。': "I'll leave this here and open it after work.", '这周我居家办公。': "I'm working from home this week.", '我就跟着你，看你怎么推。': "I'll be right behind you. Just try it.", '我买了扫地机器人！': 'I bought a robot vacuum!', '家里终于干净了。': 'A clean home at last.', '……？': '...?',
 '嘿嘿，啵啵——': 'Hehe, Bobooo...', '啵啵，CMY 来看你了。': 'Bobo, CMY is here to see you.', '我还带了菜，今天晚上吃！': 'I brought veggies for dinner too!', '小蓝书上说，多给猫准备点玩具，': 'I read online that cats with enough toys...', '猫就不会摔杯子了。': '...stop breaking cups.', '……我还是装个监控吧。': "...I'm getting a camera.",
 // ---- 结局 ----
-'最后一只也碎了……': 'That was the last one...', '啵啵，为什么你一直要摔我的杯子啊？': 'Bobo, why do you keep breaking my cups?', '呼……呼……': 'Zzz... zzz...', '算了，问你你也不说。': "Never mind. You won't tell me anyway.", '对了，我不是装了监控吗？': "Wait, didn't I put up a camera?",
-'今天 18:40': 'Today 18:40', '今天 15:12': 'Today 15:12', '今天 09:26': 'Today 09:26', '昨天 21:03': 'Yesterday 21:03', '上周六': 'Last Saturday', '上周三': 'Last Wednesday', '上个月': 'Last month', '第一晚 23:00': 'First night 23:00', '书桌': 'Desk', '客厅': 'Living room',
-'CJM 一段一段往回翻。': 'CJM scrolls back, clip by clip.', '最早的一段，是书桌上的摄像头拍的。': 'The oldest clip came from the camera on the desk.', '第一只杯子碎掉的那天晚上，CJM 靠咖啡加班。': 'The night the first cup broke, CJM was working late on coffee.', '啵啵等了很久。': 'Bobo waited a long time.', '这是今晚，CJM 第一次看它。': 'The first time CJM looked at Bobo all night.', '啵啵学会了一件事。': 'Bobo learned something.', '录像放完了。': 'The clip ends.',
+'第一只杯子碎掉的那天晚上，CJM 靠咖啡加班。': 'The night the first cup broke, CJM was working late on coffee.', '啵啵等了很久。': 'Bobo waited a long time.', '这是今晚，CJM 第一次看它。': 'The first time CJM looked at Bobo all night.', '啵啵学会了一件事。': 'Bobo learned something.', '录像放完了。': 'The clip ends.',
 '喵。': 'Meow.', '乖，马上就好。': 'Almost done, sweetie.', '喵——': 'Meooow...', '等一下哦。': 'Just a minute.', '啵啵！！': 'BOBO!!',
 '原来你摔杯子，': 'So you broke all those cups', '是想让我陪你玩啊。': 'because you wanted me to play with you.', '为什么你家的杯子全没了？': 'Why are all your cups gone?', '是不是啵啵干的？': 'Was it Bobo?', '不是啵啵干的。': "Bobo didn't do it.", '是我不小心摔碎的。': 'I dropped them.', '我以后会小心翼翼的，不会再摔碎了。': "I'll be very careful. It won't happen again.", '……行吧。': '...If you say so.', '我们和啵啵的作品': 'Made by us and Bobo',
 };
